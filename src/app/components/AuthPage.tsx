@@ -17,10 +17,11 @@ import { LanguageToggle } from "./LanguageToggle";
 /*
  * Sign in / Register — one photo-backed screen with a white sheet over it.
  *
- * Sign-in methods are email + password (verified by OTP) and Google. There is
- * deliberately no biometric or PIN entry: those are device capabilities that a
- * web build cannot honour, so showing them here would promise something the
- * native app has to implement itself.
+ * Sign-in takes a phone number or an email with a password, behind a bot check
+ * and confirmed by OTP; Google is the one alternative. There is deliberately no
+ * biometric or PIN entry: those are device capabilities a web build cannot
+ * honour, so showing them here would promise something the native app still has
+ * to implement itself.
  *
  * The three screens (login, register, OTP) share AuthShell so the photo, brand
  * block and trust footer never shift between them.
@@ -44,6 +45,12 @@ const BRAND = "#344EAD";
 const WORDMARK = "LAOS";
 const WORDMARK_EN = "LAO CITIZEN CENTER";
 const WORDMARK_LO = "ສູນພົນລະເມືອງລາວ";
+
+function generateMath() {
+  const a = Math.floor(Math.random() * 9) + 1;
+  const b = Math.floor(Math.random() * 9) + 1;
+  return { a, b, answer: a + b };
+}
 
 function GoogleIcon() {
   return (
@@ -184,9 +191,11 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   const [submitting, setSubmitting] = useState(false);
 
   /* Login */
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [loginPass, setLoginPass] = useState("");
   const [showLoginPass, setShowLoginPass] = useState(false);
+  const [math, setMath] = useState(generateMath);
+  const [mathInput, setMathInput] = useState("");
   const [loginErrors, setLoginErrors] = useState<Record<string, string>>({});
 
   /* Register */
@@ -223,18 +232,40 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   }, [step, otpResent]);
 
   const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const isPhone = (v: string) => /^\+?\d{7,15}$/.test(v.replace(/\s/g, ""));
+
+  /*
+   * The sign-in field takes either form, so it is validated by shape: anything
+   * containing "@" is judged as an email, anything else as a phone number. That
+   * way a typo is caught here rather than after the OTP round-trip.
+   */
+  function loginIdError(v: string): string {
+    const value = v.trim();
+    if (!value) return t("errLoginIdRequired");
+    if (value.includes("@")) return isEmail(value) ? "" : t("errEmailInvalid");
+    return isPhone(value) ? "" : t("errPhoneInvalid");
+  }
 
   // Where the code went — email for sign-in, the registered phone otherwise.
   const maskedContact =
     mode === "login"
-      ? email.replace(/(.{2}).*(@.+)/, "$1••••$2")
+      ? loginId.includes("@")
+        ? loginId.replace(/(.{2}).*(@.+)/, "$1••••$2")
+        : loginId.replace(/(\+?\d{3})\d+(\d{2})/, "$1 •••• $2")
       : phone.replace(/(\+?\d{3})\d+(\d{2})/, "$1 •••• $2");
 
   function validateLogin() {
     const errs: Record<string, string> = {};
-    if (!email.trim()) errs.email = t("errEmailRequired");
-    else if (!isEmail(email.trim())) errs.email = t("errEmailInvalid");
+    const idErr = loginIdError(loginId);
+    if (idErr) errs.loginId = idErr;
     if (!loginPass) errs.loginPass = t("errPasswordRequired");
+    if (!mathInput.trim()) {
+      errs.math = t("errSecurityRequired");
+    } else if (parseInt(mathInput) !== math.answer) {
+      errs.math = t("errSecurityIncorrect");
+      setMath(generateMath());
+      setMathInput("");
+    }
     return errs;
   }
 
@@ -294,10 +325,10 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   function validateLoginField(field: string) {
     setLoginErrors((prev) => {
       const next = { ...prev };
-      if (field === "email") {
-        if (!email.trim()) next.email = t("errEmailRequired");
-        else if (!isEmail(email.trim())) next.email = t("errEmailInvalid");
-        else delete next.email;
+      if (field === "loginId") {
+        const msg = loginIdError(loginId);
+        if (msg) next.loginId = msg;
+        else delete next.loginId;
       }
       if (field === "loginPass") {
         if (!loginPass) next.loginPass = t("errPasswordRequired");
@@ -477,21 +508,20 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
 
         <form className="mt-3.5 space-y-3" onSubmit={handleLoginSubmit} noValidate>
           <div>
-            <FieldLabel>{t("emailLabel")}</FieldLabel>
+            <FieldLabel>{t("loginIdLabel")}</FieldLabel>
             <input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder={t("emailPlaceholder")}
-              value={email}
+              type="text"
+              autoComplete="username"
+              placeholder={t("loginIdPlaceholder")}
+              value={loginId}
               onChange={(e) => {
-                setEmail(e.target.value);
-                setLoginErrors((x) => ({ ...x, email: "" }));
+                setLoginId(e.target.value);
+                setLoginErrors((x) => ({ ...x, loginId: "" }));
               }}
-              onBlur={() => validateLoginField("email")}
-              className={`${inputBase} ${loginErrors.email ? errClass : normalClass}`}
+              onBlur={() => validateLoginField("loginId")}
+              className={`${inputBase} ${loginErrors.loginId ? errClass : normalClass}`}
             />
-            <FieldError msg={loginErrors.email} />
+            <FieldError msg={loginErrors.loginId} />
           </div>
 
           <div>
@@ -519,6 +549,47 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
               </button>
             </div>
             <FieldError msg={loginErrors.loginPass} />
+          </div>
+
+          {/* Bot check — a wrong answer regenerates the sum so the same one
+              cannot be replayed. */}
+          <div>
+            <FieldLabel>{t("securityCheckLabel")}</FieldLabel>
+            <div className="flex items-center gap-2">
+              <span
+                className="px-3.5 py-3 rounded-xl text-sm font-bold flex-shrink-0 select-none"
+                style={{ backgroundColor: "#EEF2FF", color: "#344EAD" }}
+              >
+                {math.a} + {math.b} = ?
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label={t("securityCheckLabel")}
+                placeholder={t("answerPlaceholder")}
+                value={mathInput}
+                onChange={(e) => {
+                  setMathInput(e.target.value.replace(/\D/g, "").slice(0, 2));
+                  setLoginErrors((x) => ({ ...x, math: "" }));
+                }}
+                className={`${inputBase} min-w-0 text-center ${
+                  loginErrors.math ? errClass : normalClass
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setMath(generateMath());
+                  setMathInput("");
+                }}
+                aria-label={t("newQuestion")}
+                className="w-11 h-11 flex-shrink-0 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            </div>
+            <FieldError msg={loginErrors.math} />
           </div>
 
           <CtaButton loading={submitting}>{t("signIn")}</CtaButton>

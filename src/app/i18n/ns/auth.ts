@@ -21,6 +21,11 @@ export const auth = ns({
     register: "Register",
 
     // Login fields
+    loginIdLabel: "Phone Number or Email",
+    loginIdPlaceholder: "+856 20 XXXX XXXX or email@...",
+    securityCheckLabel: "Security Check",
+    answerPlaceholder: "Answer",
+    newQuestion: "New question",
     passwordLabel: "Password",
     showPassword: "Show password",
     hidePassword: "Hide password",
@@ -60,7 +65,9 @@ export const auth = ns({
     resendOtp: "Resend OTP",
 
     // Validation
-    errEmailRequired: "Email address is required",
+    errLoginIdRequired: "Phone number or email is required",
+    errSecurityRequired: "Please answer the security question",
+    errSecurityIncorrect: "Incorrect answer, please try again",
     errPasswordRequired: "Password is required",
     errFullNameRequired: "Full name is required",
     errPhoneRequired: "Phone number is required",
@@ -98,6 +105,11 @@ export const auth = ns({
     register: "ລົງທະບຽນ",
 
     // Login fields
+    loginIdLabel: "ເບີໂທ ຫຼື ອີເມວ",
+    loginIdPlaceholder: "+856 20 XXXX XXXX ຫຼື email@...",
+    securityCheckLabel: "ກວດສອບຄວາມປອດໄພ",
+    answerPlaceholder: "ຄຳຕອບ",
+    newQuestion: "ຄຳຖາມໃໝ່",
     passwordLabel: "ລະຫັດຜ່ານ",
     showPassword: "ສະແດງລະຫັດຜ່ານ",
     hidePassword: "ເຊື່ອງລະຫັດຜ່ານ",
@@ -137,7 +149,9 @@ export const auth = ns({
     resendOtp: "ສົ່ງ OTP ໃໝ່",
 
     // Validation
-    errEmailRequired: "ຕ້ອງປ້ອນທີ່ຢູ່ອີເມວ",
+    errLoginIdRequired: "ຕ້ອງປ້ອນເບີໂທ ຫຼື ອີເມວ",
+    errSecurityRequired: "ກະລຸນາຕອບຄຳຖາມຄວາມປອດໄພ",
+    errSecurityIncorrect: "ຄຳຕອບບໍ່ຖືກຕ້ອງ, ກະລຸນາລອງໃໝ່",
     errPasswordRequired: "ຕ້ອງປ້ອນລະຫັດຜ່ານ",
     errFullNameRequired: "ຕ້ອງປ້ອນຊື່ ແລະ ນາມສະກຸນ",
     errPhoneRequired: "ຕ້ອງປ້ອນເບີໂທລະສັບ",
