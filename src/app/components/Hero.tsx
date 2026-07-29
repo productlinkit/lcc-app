@@ -116,14 +116,24 @@ export function Hero({
   );
 }
 
-function LaoIdCard({
+/**
+ * The LaoID card. Exported because the onboarding slides show the real thing
+ * rather than a mock-up of it — one card, one place to change it.
+ */
+export function LaoIdCard({
   authenticated,
   name,
   onSignIn,
+  interactive = true,
 }: {
   authenticated: boolean;
   name?: string;
   onSignIn?: () => void;
+  /**
+   * False renders the card as a picture of itself: the QR still shows but is
+   * inert, so the onboarding preview cannot open the verification dialog.
+   */
+  interactive?: boolean;
 }) {
   const t = useT("hero");
   const { lang } = useLang();
@@ -213,7 +223,7 @@ function LaoIdCard({
               <p className="text-gray-700 text-[11px] font-mono tracking-wider truncate">
                 {authenticated && showUin ? uin : maskValue(uin, " -")}
               </p>
-              {authenticated && (
+              {authenticated && interactive && (
                 <button
                   onClick={() => setShowUin((v) => !v)}
                   aria-label={showUin ? t("idHide") : t("idShow")}
@@ -237,13 +247,22 @@ function LaoIdCard({
             </p>
           </div>
 
-          <button
-            onClick={() => setShowQr(true)}
-            aria-label={t("idTapVerify")}
-            className="w-11 h-11 self-center rounded-xl flex items-center justify-center shadow-md hover:opacity-90 transition-opacity flex-shrink-0"
-            style={{ backgroundColor: "#344EAD" }}>
-            <QrCode className="w-7 h-7 text-white" />
-          </button>
+          {interactive ? (
+            <button
+              onClick={() => setShowQr(true)}
+              aria-label={t("idTapVerify")}
+              className="w-11 h-11 self-center rounded-xl flex items-center justify-center shadow-md hover:opacity-90 transition-opacity flex-shrink-0"
+              style={{ backgroundColor: "#344EAD" }}>
+              <QrCode className="w-7 h-7 text-white" />
+            </button>
+          ) : (
+            <div
+              aria-hidden
+              className="w-11 h-11 self-center rounded-xl flex items-center justify-center shadow-md flex-shrink-0"
+              style={{ backgroundColor: "#344EAD" }}>
+              <QrCode className="w-7 h-7 text-white" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -257,7 +276,7 @@ function LaoIdCard({
       )}
 
       {/* QR verification modal */}
-      {showQr && (
+      {interactive && showQr && (
         <DialogShell
           onClose={() => setShowQr(false)}
           overlayClassName="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-6"

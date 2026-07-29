@@ -6,13 +6,15 @@ import {
   Clock,
   FileText,
   ShieldCheck,
-  QrCode,
   Sparkles,
   Rocket,
 } from "lucide-react";
 import { GlassIcon } from "./GlassIcon";
+import { LaoIdCard } from "./Hero";
+import slideBg from "../../imports/hero-bg.jpg";
 import { CATEGORIES } from "./ServicePage";
 import { useLang, useT } from "../i18n";
+import { LanguageToggle } from "./LanguageToggle";
 
 /*
  * First-run splash / onboarding — three full-screen slides shown once, right
@@ -48,16 +50,20 @@ export function markOnboardingSeen() {
 
 type T = ReturnType<typeof useT<"onboarding">>;
 
+/** Primary action colour — the CTA and the progress dots on every slide. */
+const BRAND = "#344EAD";
+
 interface Slide {
-  /** Vibrant slide colour — backdrop and progress dots (non-text). */
-  accent: string;
   /**
-   * Darker variant used wherever the colour carries text: the badge and the
-   * primary button. The vibrant accents fail WCAG 1.4.3 against white
-   * (#0EA5E9 → 2.32:1), so text never uses `accent` directly.
+   * Tint for this slide's badge only. Each value is a dark shade: the vibrant
+   * versions fail WCAG 1.4.3 as text (#0EA5E9 → 2.32:1), so the badge never
+   * uses a bright accent directly.
    */
-  ink: string;
+  badgeInk: string;
+  /** Colour wash over the photo — translucent so the backdrop still reads. */
   gradient: string;
+  /** Which part of the shared photo this slide frames. */
+  bgPos: string;
   badge: string;
   badgeIcon: React.ElementType;
   title: string;
@@ -136,50 +142,22 @@ function TrackingVisual({ t }: { t: T }) {
 /* ─── Slide 3 — the stored document / digital ID ─── */
 function DocumentVisual({ t }: { t: T }) {
   return (
-    <div className="relative w-full max-w-[19rem]">
+    // No narrower than on Home: the card is 16:9, so trimming its width trims
+    // the height its content needs and the nationality line gets clipped.
+    <div className="relative w-full">
       {/* Card behind, peeking out — suggests a stack of stored documents. */}
       <div
         aria-hidden
         className="absolute inset-x-4 -top-4 h-24 rounded-3xl"
         style={{ backgroundColor: "rgba(255,255,255,0.18)" }}
       />
-      <div
-        className="relative rounded-3xl p-5 overflow-hidden shadow-2xl"
-        style={{ background: "linear-gradient(135deg, #344EAD 0%, #1a2d7a 100%)" }}
-      >
-        <div aria-hidden className="absolute -top-10 -right-8 w-32 h-32 rounded-full bg-white opacity-[0.08]" />
-
-        <div className="relative flex items-start justify-between gap-3">
-          <div>
-            <p className="text-white font-semibold tracking-wide">{t("idCardBrand")}</p>
-            <p className="text-white/60 text-[11px]">{t("idCardSub")}</p>
-          </div>
-          <span
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold flex-shrink-0"
-            style={{ backgroundColor: "rgba(22,163,74,0.22)", color: "#86EFAC" }}
-          >
-            <ShieldCheck className="w-3 h-3" />
-            {t("idVerified")}
-          </span>
-        </div>
-
-        <div className="relative mt-6 flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-white/50 text-[10px] uppercase tracking-wider">{t("idHolder")}</p>
-            <p className="text-white text-sm font-medium mt-0.5 truncate">
-              {t("idHolderValue")}
-            </p>
-            <p className="text-white/70 font-mono text-xs mt-2 tracking-widest">
-              1258 •••• •••• 5678
-            </p>
-          </div>
-          <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center flex-shrink-0">
-            <QrCode className="w-10 h-10" style={{ color: "#1a2d7a" }} />
-          </div>
-        </div>
+      {/* The real card from Home in its signed-in state, so what the slide
+          promises is exactly what the user meets after signing in. */}
+      <div className="relative">
+        <LaoIdCard authenticated interactive={false} name={t("idHolderValue")} />
       </div>
 
-      <p className="text-center text-white/70 text-[11px] mt-4">{t("idScan")}</p>
+      <p className="text-center text-white/80 text-[11px] mt-4">{t("idScan")}</p>
     </div>
   );
 }
@@ -187,9 +165,10 @@ function DocumentVisual({ t }: { t: T }) {
 function buildSlides(t: T, lang: "en" | "lo"): Slide[] {
   return [
     {
-      accent: "#344EAD",
-      ink: "#344EAD", // 7.36:1 on white
-      gradient: "linear-gradient(160deg, #4460C9 0%, #344EAD 50%, #1B2C68 100%)",
+      badgeInk: "#344EAD", // 7.36:1 on white
+      gradient:
+        "linear-gradient(160deg, rgba(68,96,201,0.86) 0%, rgba(52,78,173,0.90) 50%, rgba(27,44,104,0.95) 100%)",
+      bgPos: "50% 42%",
       badge: t("slide1Badge"),
       badgeIcon: Sparkles,
       title: t("slide1Title"),
@@ -197,11 +176,10 @@ function buildSlides(t: T, lang: "en" | "lo"): Slide[] {
       visual: <ServicesVisual lang={lang} />,
     },
     {
-      accent: "#0EA5E9",
-      // 7.2:1 on white — and still ≥4.5:1 at the 90% opacity used on hover,
-      // which #0369A1 was not (4.33:1).
-      ink: "#075985",
-      gradient: "linear-gradient(160deg, #2F7FD4 0%, #2A5BB8 50%, #1B2C68 100%)",
+      badgeInk: "#075985", // 7.2:1 on white
+      gradient:
+        "linear-gradient(160deg, rgba(47,127,212,0.86) 0%, rgba(42,91,184,0.90) 50%, rgba(27,44,104,0.95) 100%)",
+      bgPos: "22% 55%",
       badge: t("slide2Badge"),
       badgeIcon: Clock,
       title: t("slide2Title"),
@@ -209,9 +187,10 @@ function buildSlides(t: T, lang: "en" | "lo"): Slide[] {
       visual: <TrackingVisual t={t} />,
     },
     {
-      accent: "#16A34A",
-      ink: "#166534", // 7.14:1 on white
-      gradient: "linear-gradient(160deg, #2E8F7A 0%, #2A5BB8 55%, #1B2C68 100%)",
+      badgeInk: "#166534", // 7.14:1 on white
+      gradient:
+        "linear-gradient(160deg, rgba(46,143,122,0.86) 0%, rgba(42,91,184,0.90) 55%, rgba(27,44,104,0.95) 100%)",
+      bgPos: "78% 48%",
       badge: t("slide3Badge"),
       badgeIcon: ShieldCheck,
       title: t("slide3Title"),
@@ -223,7 +202,7 @@ function buildSlides(t: T, lang: "en" | "lo"): Slide[] {
 
 export function SplashScreens({ onDone }: { onDone: () => void }) {
   const t = useT("onboarding");
-  const { lang, toggle } = useLang();
+  const { lang } = useLang();
   const [index, setIndex] = useState(0);
   const [exiting, setExiting] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -268,24 +247,32 @@ export function SplashScreens({ onDone }: { onDone: () => void }) {
       onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Cross-fading gradient backdrops (one per slide). */}
+      {/*
+       * Cross-fading backdrops: one shared photo under each slide's colour wash.
+       * Reusing the hero photo costs no extra bytes — it is already in the
+       * bundle — and a different framing per slide keeps them from looking like
+       * the same screen three times.
+       */}
       {slides.map((s, i) => (
         <div
           key={i}
           aria-hidden
           className="absolute inset-0 transition-opacity duration-500"
-          style={{ background: s.gradient, opacity: i === index ? 1 : 0 }}
-        />
+          style={{ opacity: i === index ? 1 : 0 }}
+        >
+          <img
+            src={slideBg}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ objectPosition: s.bgPos }}
+          />
+          <div className="absolute inset-0" style={{ background: s.gradient }} />
+        </div>
       ))}
 
       {/* ── Top bar: language + skip ── */}
       <div className="relative z-10 w-full max-w-3xl mx-auto flex items-center justify-between px-5 pt-5 flex-shrink-0">
-        <button
-          onClick={toggle}
-          className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-white/15 border border-white/20 hover:bg-white/25 transition-colors focus-ring-on-dark"
-        >
-          {lang === "en" ? "EN" : "ລາວ"}
-        </button>
+        <LanguageToggle />
         <button
           onClick={finish}
           className="px-3 py-1.5 rounded-full text-xs font-medium text-white/80 hover:text-white hover:bg-white/15 transition-colors focus-ring-on-dark"
@@ -295,7 +282,7 @@ export function SplashScreens({ onDone }: { onDone: () => void }) {
       </div>
 
       {/* ── Illustration ── */}
-      <div className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-8 py-6">
+      <div className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-5 py-6">
         <div key={index} className="lcc-slide-in w-full max-w-sm flex justify-center">
           {current.visual}
         </div>
@@ -309,7 +296,7 @@ export function SplashScreens({ onDone }: { onDone: () => void }) {
           <div key={index} className="lcc-slide-in">
             <span
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
-              style={{ backgroundColor: `${current.ink}1A`, color: current.ink }}
+              style={{ backgroundColor: `${current.badgeInk}1A`, color: current.badgeInk }}
             >
               <BadgeIcon className="w-3 h-3" />
               {current.badge}
@@ -352,7 +339,7 @@ export function SplashScreens({ onDone }: { onDone: () => void }) {
                     style={{
                       width: i === index ? "20px" : "6px",
                       height: "6px",
-                      backgroundColor: i === index ? current.accent : "#D1D5DB",
+                      backgroundColor: i === index ? BRAND : "#D1D5DB",
                     }}
                   />
                 </button>
@@ -362,8 +349,8 @@ export function SplashScreens({ onDone }: { onDone: () => void }) {
             <div className="flex justify-end">
               <button
                 onClick={next}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-opacity hover:opacity-90 shadow-md"
-                style={{ backgroundColor: current.ink }}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-90 shadow-md"
+                style={{ backgroundColor: BRAND }}
               >
                 {isLast ? t("getStarted") : t("next")}
                 {isLast ? <Rocket className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}

@@ -17,7 +17,7 @@ export const onboarding = ns({
     skip: "Skip",
     next: "Next",
     back: "Back",
-    getStarted: "Get started",
+    getStarted: "Start",
     slideOf: "Slide {current} of {total}",
 
     // ── Slide 1 — services ──
@@ -41,10 +41,6 @@ export const onboarding = ns({
     slide3Title: "Official documents, safely stored",
     slide3Desc:
       "Approved certificates stay in your account. View, download or let an officer scan the verification code — whenever you need them.",
-    idCardBrand: "LaoID",
-    idCardSub: "Digital Identity",
-    idVerified: "Verified",
-    idHolder: "Holder",
     idHolderValue: "Somchai Vongkhamphanh",
     idScan: "Scan to verify",
   },
@@ -59,7 +55,7 @@ export const onboarding = ns({
     skip: "ຂ້າມ",
     next: "ຕໍ່ໄປ",
     back: "ກັບຄືນ",
-    getStarted: "ເລີ່ມນຳໃຊ້",
+    getStarted: "ເລີ່ມ",
     slideOf: "ໜ້າທີ {current} ຈາກ {total}",
 
     // ── Slide 1 — services ──
@@ -83,10 +79,6 @@ export const onboarding = ns({
     slide3Title: "ເອກະສານທາງການ ເກັບຮັກສາຢ່າງປອດໄພ",
     slide3Desc:
       "ໃບຢັ້ງຢືນທີ່ອະນຸມັດແລ້ວຈະຢູ່ໃນບັນຊີຂອງທ່ານ. ເບິ່ງ, ດາວໂຫຼດ ຫຼື ໃຫ້ເຈົ້າໜ້າທີ່ສະແກນລະຫັດຢືນຢັນ — ໄດ້ທຸກເມື່ອທີ່ຕ້ອງການ.",
-    idCardBrand: "LaoID",
-    idCardSub: "ເອກະລັກດິຈິຕອນ",
-    idVerified: "ຢືນຢັນແລ້ວ",
-    idHolder: "ຜູ້ຖືບັດ",
     idHolderValue: "ສົມໄຊ ວົງຄຳພັນ",
     idScan: "ສະແກນເພື່ອຢືນຢັນ",
   },
