@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tabFromHash, navigateTo, newsIdFromHash } from "./routes";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./components/HomePage";
@@ -16,6 +16,8 @@ import { ServicePage } from "./components/ServicePage";
 import { HelpCenterPage } from "./components/HelpCenterPage";
 import { NewsPage } from "./components/NewsPage";
 import { NewsDetailPage } from "./components/NewsDetailPage";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { SplashScreens, hasSeenOnboarding } from "./components/SplashScreens";
 
 export type { Lang } from "./i18n";
 
@@ -33,7 +35,42 @@ const PROTECTED_TABS = new Set([
   "family-book",
 ]);
 
+/*
+ * App start sequence: the boot splash always runs, then the three onboarding
+ * splash screens on a first visit only (afterwards it goes straight to "app").
+ */
+type BootPhase = "loading" | "onboarding" | "app";
+
+/*
+ * Phone-width frame around the entire product — boot splash, onboarding, sign-in
+ * and the app shell alike. The web build is a reference for the mobile app, so
+ * a desktop browser shows the same single column a handset would, centred on a
+ * neutral backdrop.
+ *
+ * `transform: translateZ(0)` is load-bearing, not a paint hint: a transformed
+ * element becomes the containing block for its `position: fixed` descendants.
+ * That keeps the bottom nav, the sticky Continue bars on the form pages, the
+ * chat button and every full-screen overlay inside the column instead of
+ * spanning the browser window — without touching those files.
+ */
+const FRAME_WIDTH = 480;
+
+function MobileFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="h-screen w-full flex justify-center overflow-hidden bg-[#DCE0EA]">
+      <div
+        className="relative w-full h-full overflow-hidden bg-[#F0F2F8] shadow-2xl"
+        style={{ maxWidth: FRAME_WIDTH, transform: "translateZ(0)" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const [bootPhase, setBootPhase] = useState<BootPhase>("loading");
+
   // The URL hash is the source of truth for navigation; state mirrors it.
   const [activeTab, setActiveTab] = useState(tabFromHash);
   // Full hash too, so a param-only change (e.g. #/news/1 → #/news/2, same tab)
@@ -88,16 +125,6 @@ export default function App() {
     navigateTo(dest);
   }
 
-  // Auth renders fullscreen — no navbar
-  if (activeTab === "auth") {
-    return (
-      <AuthPage
-        onSuccess={handleAuthSuccess}
-        onBack={() => { setPendingTab(null); navigateTo("home"); }}
-      />
-    );
-  }
-
   const renderPage = () => {
     switch (activeTab) {
       case "home":
@@ -128,7 +155,12 @@ export default function App() {
       case "account":
         return <AccountPage />;
       case "help":
-        return <HelpCenterPage onTabChange={handleTabChange} />;
+        return (
+          <HelpCenterPage
+            onTabChange={handleTabChange}
+            onBack={() => navigateTo("home")}
+          />
+        );
       case "news":
         return <NewsPage onBack={() => navigateTo("home")} />;
       case "news-detail":
@@ -145,9 +177,32 @@ export default function App() {
     }
   };
 
-  return (
-    <Layout activeTab={activeTab} onTabChange={handleTabChange} isAuthenticated={isAuthenticated}>
-      {renderPage()}
-    </Layout>
-  );
+  // Boot splash → onboarding (first visit only) → the app itself. Every phase
+  // renders inside the same phone-width frame.
+  let screen: ReactNode;
+  if (bootPhase === "loading") {
+    screen = (
+      <LoadingScreen
+        onDone={() => setBootPhase(hasSeenOnboarding() ? "app" : "onboarding")}
+      />
+    );
+  } else if (bootPhase === "onboarding") {
+    screen = <SplashScreens onDone={() => setBootPhase("app")} />;
+  } else if (activeTab === "auth") {
+    // Auth takes the whole frame — no navbar.
+    screen = (
+      <AuthPage
+        onSuccess={handleAuthSuccess}
+        onBack={() => { setPendingTab(null); navigateTo("home"); }}
+      />
+    );
+  } else {
+    screen = (
+      <Layout activeTab={activeTab} onTabChange={handleTabChange} isAuthenticated={isAuthenticated}>
+        {renderPage()}
+      </Layout>
+    );
+  }
+
+  return <MobileFrame>{screen}</MobileFrame>;
 }

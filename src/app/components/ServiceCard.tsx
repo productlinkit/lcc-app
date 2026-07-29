@@ -21,6 +21,20 @@ export function ServiceCard({
   const cfg = getServiceConfig(service.id);
   const isFree = cfg.fee === 0 && cfg.feeMax == null;
 
+  /*
+   * A fee range ("100,000–250,000 LAK") is wider than a card at phone widths, and
+   * a single nowrap span made it spill past the card edge. Two things keep it in:
+   * the trailing currency word is split off so the line can break there first,
+   * and a range steps down one type size, which keeps the amount on a single
+   * line down to a 360px screen. Nothing is pinned with nowrap any more either,
+   * so an even narrower screen wraps instead of overflowing.
+   */
+  const fee = formatFee(cfg, lang);
+  const splitAt = fee.lastIndexOf(" ");
+  const feeAmount = splitAt > 0 ? fee.slice(0, splitAt) : fee;
+  const feeUnit = splitAt > 0 ? fee.slice(splitAt + 1) : "";
+  const isRange = cfg.feeMax != null && cfg.fee != null && cfg.feeMax > cfg.fee;
+
   return (
     <div
       onClick={onClick}
@@ -53,10 +67,16 @@ export function ServiceCard({
         style={{ borderColor: hover ? "rgba(255,255,255,0.22)" : "#F3F4F6" }}
       >
         <span
-          className="text-sm font-semibold whitespace-nowrap"
+          className={`font-semibold leading-snug min-w-0 ${isRange ? "text-xs" : "text-sm"}`}
           style={{ color: hover ? "white" : isFree ? "#15803D" : "#344EAD" }}
         >
-          {formatFee(cfg, lang)}
+          {feeAmount}
+          {feeUnit && (
+            <>
+              {" "}
+              <span className="whitespace-nowrap">{feeUnit}</span>
+            </>
+          )}
         </span>
         <span
           className="text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors duration-200"

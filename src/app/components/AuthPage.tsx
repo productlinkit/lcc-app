@@ -1,36 +1,49 @@
 import { useState, useRef, useEffect } from "react";
 import {
-  Phone,
-  Mail,
-  Lock,
+  ArrowLeft,
   Eye,
   EyeOff,
-  User,
-  ArrowLeft,
-  CheckCircle,
+  Loader2,
   RefreshCw,
-  ChevronRight,
+  Check,
+  MailCheck,
 } from "lucide-react";
-import logoLcc from "../../imports/logo-lcc.png";
+import emblem from "../../imports/moha-sm.png";
+import heroBg from "../../imports/hero-bg.jpg";
 import { useT } from "../i18n";
-import { Button } from "./Button";
+import { navigateTo } from "../routes";
+import { LanguageToggle } from "./LanguageToggle";
 
-const BG_IMAGE =
-  "https://images.unsplash.com/photo-1723622689088-3b00cce5d5ed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxWaWVudGlhbmUlMjBMYW9zJTIwY2l0eXNjYXBlJTIwdGVtcGxlfGVufDF8fHx8MTc4MDkxODgwNnww&ixlib=rb-4.1.0&q=80&w=1080";
+/*
+ * Sign in / Register — one photo-backed screen with a white sheet over it.
+ *
+ * Sign-in methods are email + password (verified by OTP) and Google. There is
+ * deliberately no biometric or PIN entry: those are device capabilities that a
+ * web build cannot honour, so showing them here would promise something the
+ * native app has to implement itself.
+ *
+ * The three screens (login, register, OTP) share AuthShell so the photo, brand
+ * block and trust footer never shift between them.
+ */
 
 interface AuthPageProps {
   onSuccess: () => void;
   onBack: () => void;
 }
 
-type AuthStep = "tabs" | "otp";
+type AuthStep = "form" | "otp";
 type AuthMode = "login" | "register";
 
-function generateMath() {
-  const a = Math.floor(Math.random() * 9) + 1;
-  const b = Math.floor(Math.random() * 9) + 1;
-  return { a, b, answer: a + b };
-}
+const BRAND = "#344EAD";
+
+/*
+ * Wordmark under the emblem. Both scripts are always shown, exactly as in the
+ * design, so these three lines are not translated — switching language would
+ * otherwise leave the same name printed twice.
+ */
+const WORDMARK = "LAOS";
+const WORDMARK_EN = "LAO CITIZEN CENTER";
+const WORDMARK_LO = "ສູນພົນລະເມືອງລາວ";
 
 function GoogleIcon() {
   return (
@@ -44,62 +57,122 @@ function GoogleIcon() {
 }
 
 const inputBase =
-  "w-full px-4 py-3 rounded-xl border bg-gray-50 text-gray-800 text-sm outline-none transition-all focus:bg-white focus:border-[#344EAD] focus:ring-2 focus:ring-[#344EAD]/15 placeholder:text-gray-400";
+  "w-full px-3.5 py-3 rounded-xl border bg-white text-gray-800 text-sm outline-none transition-all focus:border-[#344EAD] focus:ring-2 focus:ring-[#344EAD]/15 placeholder:text-gray-400";
 const errClass = "border-red-400 bg-red-50 focus:border-red-400 focus:ring-red-400/15";
-const normalClass = "border-gray-200";
+const normalClass = "border-gray-200 hover:border-gray-300";
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <label className="block text-xs font-semibold text-gray-700 mb-1.5">{children}</label>;
+}
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
+  return <p className="text-red-500 text-xs mt-1.5">{msg}</p>;
+}
+
+/** Primary action — solid brand blue, full width. */
+function CtaButton({
+  children,
+  loading,
+  type = "submit",
+  onClick,
+}: {
+  children: React.ReactNode;
+  loading?: boolean;
+  type?: "submit" | "button";
+  onClick?: () => void;
+}) {
   return (
-    <p className="text-red-500 text-xs mt-1.5">{msg}</p>
+    <button
+      type={type}
+      onClick={onClick}
+      aria-busy={loading || undefined}
+      className="w-full py-3.5 rounded-xl text-white text-sm font-semibold shadow-md flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.99]"
+      style={{ backgroundColor: BRAND }}
+    >
+      {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+      {children}
+    </button>
   );
 }
 
-/* ── Left panel with background image ── */
-function LeftPanel() {
+/* ─── Shared shell: photo, brand block, white sheet ─── */
+function AuthShell({
+  onBack,
+  children,
+}: {
+  onBack: () => void;
+  children: React.ReactNode;
+}) {
   const t = useT("auth");
+
   return (
-    <div className="hidden lg:flex lg:w-1/2 relative flex-col items-center justify-center overflow-hidden">
+    <div className="relative h-full w-full overflow-hidden bg-[#101C48]">
+      {/*
+       * The photo occupies the top band only and dissolves into the navy below,
+       * as in the design. Stretching this wide landscape over the full height of
+       * a phone frame would crop it to a narrow vertical slice — the stupa alone,
+       * with the river and the sunset gone.
+       */}
       <img
-        src={BG_IMAGE}
-        alt="Laos"
-        className="absolute inset-0 w-full h-full object-cover"
+        src={heroBg}
+        alt=""
+        aria-hidden
+        className="absolute inset-x-0 top-0 w-full h-[58%] object-cover"
+        // Focal point left of centre: the stupa then sits right-of-centre with
+        // the river and the sunset beside it, as composed in the design.
+        style={{ objectPosition: "36% center" }}
       />
+      {/* Scrims — a light wash up top so the wordmark holds on the bright sky,
+          then a fade into the navy that carries the card and trust footer. */}
       <div
+        aria-hidden
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(160deg, rgba(26,45,107,0.90) 0%, rgba(52,78,173,0.78) 50%, rgba(26,45,107,0.93) 100%)",
+            "linear-gradient(180deg, rgba(14,28,75,0.42) 0%, rgba(14,28,75,0.12) 26%, rgba(14,28,75,0.30) 45%, rgba(16,28,72,0.92) 58%, #101C48 66%)",
         }}
       />
-      <div className="relative z-10 flex flex-col items-center text-center px-12">
-        <img
-          src={logoLcc}
-          alt="Lao Citizen Center"
-          className="w-28 h-28 object-contain mb-6 drop-shadow-2xl rounded-2xl"
-        />
-        <h1 className="text-white mb-3" style={{ fontSize: "26px" }}>
-          {t("brand")}
-        </h1>
-        <p className="text-white/65 text-sm leading-relaxed max-w-xs">
-          {t("brandTagline")}
-        </p>
-        <div className="mt-8 flex flex-col gap-3 w-full max-w-xs">
-          {[
-            t("featureRequestDocs"),
-            t("featurePayFees"),
-            t("featureTrackStatus"),
-          ].map((feat) => (
-            <div key={feat} className="flex items-center gap-3 text-left">
-              <CheckCircle className="w-4 h-4 text-white/70 flex-shrink-0" />
-              <span className="text-white/80 text-sm">{feat}</span>
-            </div>
-          ))}
+
+      <div className="relative h-full overflow-y-auto flex flex-col px-5 pb-5">
+        {/* Back + language. The design has no back control — a phone app opens
+            here — but on the web this screen is reachable from Home, so it needs
+            a way back out. */}
+        <div className="flex-shrink-0 flex items-center justify-between pt-4">
+          <button
+            onClick={onBack}
+            aria-label={t("backToHome")}
+            className="w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center text-white transition-colors hover:bg-white/25 focus-ring-on-dark"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <LanguageToggle />
+        </div>
+
+        {/* Emblem + wordmark */}
+        <div className="flex-shrink-0 flex flex-col items-center text-center pt-4 pb-6">
+          <img src={emblem} alt="" aria-hidden className="w-16 h-16 object-contain" />
+          <h1
+            className="mt-2 text-white text-[2rem] font-bold leading-none tracking-[0.06em]"
+            style={{ textShadow: "0 2px 12px rgba(10,20,55,0.45)" }}
+          >
+            {WORDMARK}
+          </h1>
+          <p className="mt-1.5 text-white text-[11px] font-bold tracking-[0.18em] uppercase">
+            {WORDMARK_EN}
+          </p>
+          <p className="mt-1 text-white/75 text-sm leading-tight">{WORDMARK_LO}</p>
+        </div>
+
+        {/* Floating card */}
+        <div className="flex-shrink-0 bg-white rounded-2xl shadow-2xl px-5 py-4">{children}</div>
+
+        {/* Trust footer — on the photo, below the card */}
+        <div className="mt-auto pt-6 text-center">
+          <p className="text-white text-sm font-semibold tracking-wide">{t("trustLine")}</p>
+          <p className="text-white/70 text-[11px] mt-1 leading-relaxed">{t("trustSub")}</p>
         </div>
       </div>
-      <p className="absolute bottom-6 text-white/35 text-xs">
-        {t("ministry")}
-      </p>
     </div>
   );
 }
@@ -107,21 +180,19 @@ function LeftPanel() {
 export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   const t = useT("auth");
   const [mode, setMode] = useState<AuthMode>("login");
-  const [step, setStep] = useState<AuthStep>("tabs");
+  const [step, setStep] = useState<AuthStep>("form");
   const [submitting, setSubmitting] = useState(false);
 
   /* Login */
-  const [loginId, setLoginId] = useState("");
+  const [email, setEmail] = useState("");
   const [loginPass, setLoginPass] = useState("");
   const [showLoginPass, setShowLoginPass] = useState(false);
-  const [math, setMath] = useState(generateMath);
-  const [mathInput, setMathInput] = useState("");
   const [loginErrors, setLoginErrors] = useState<Record<string, string>>({});
 
   /* Register */
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [regEmail, setRegEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -140,28 +211,30 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
     if (step !== "otp") return;
     setCountdown(60);
     const id = setInterval(() => {
-      setCountdown((c) => { if (c <= 1) { clearInterval(id); return 0; } return c - 1; });
+      setCountdown((c) => {
+        if (c <= 1) {
+          clearInterval(id);
+          return 0;
+        }
+        return c - 1;
+      });
     }, 1000);
     return () => clearInterval(id);
   }, [step, otpResent]);
 
-  const maskedContact = mode === "login"
-    ? loginId.includes("@")
-      ? loginId.replace(/(.{2}).+(@.+)/, "$1****$2")
-      : loginId.replace(/(\+?\d{3})\d+(\d{3})/, "$1 **** $2")
-    : phone.replace(/(\+?\d{3})\d+(\d{2})/, "$1 **** $2");
+  const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+  // Where the code went — email for sign-in, the registered phone otherwise.
+  const maskedContact =
+    mode === "login"
+      ? email.replace(/(.{2}).*(@.+)/, "$1••••$2")
+      : phone.replace(/(\+?\d{3})\d+(\d{2})/, "$1 •••• $2");
 
   function validateLogin() {
     const errs: Record<string, string> = {};
-    if (!loginId.trim()) errs.loginId = t("errLoginIdRequired");
+    if (!email.trim()) errs.email = t("errEmailRequired");
+    else if (!isEmail(email.trim())) errs.email = t("errEmailInvalid");
     if (!loginPass) errs.loginPass = t("errPasswordRequired");
-    if (!mathInput.trim()) {
-      errs.math = t("errSecurityRequired");
-    } else if (parseInt(mathInput) !== math.answer) {
-      errs.math = t("errSecurityIncorrect");
-      setMath(generateMath());
-      setMathInput("");
-    }
     return errs;
   }
 
@@ -169,10 +242,8 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
     const errs: Record<string, string> = {};
     if (!fullName.trim()) errs.fullName = t("errFullNameRequired");
     if (!phone.trim()) errs.phone = t("errPhoneRequired");
-    else if (!/^\+?\d{7,15}$/.test(phone.replace(/\s/g, "")))
-      errs.phone = t("errPhoneInvalid");
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      errs.email = t("errEmailInvalid");
+    else if (!/^\+?\d{7,15}$/.test(phone.replace(/\s/g, ""))) errs.phone = t("errPhoneInvalid");
+    if (regEmail && !isEmail(regEmail)) errs.regEmail = t("errEmailInvalid");
     if (!password) errs.password = t("errPasswordRequired");
     else if (password.length < 8) errs.password = t("errPasswordMin");
     if (!confirmPassword) errs.confirmPassword = t("errConfirmRequired");
@@ -181,8 +252,7 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
     return errs;
   }
 
-  // Real-time (on-blur) validation for a single register field, so users get
-  // recovery guidance before submitting rather than only after.
+  // On-blur validation, so users get recovery guidance before they submit.
   function validateRegField(field: string) {
     setRegErrors((prev) => {
       const next = { ...prev };
@@ -204,8 +274,8 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
               : ""
           );
           break;
-        case "email":
-          apply("email", email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? t("errEmailInvalid") : "");
+        case "regEmail":
+          apply("regEmail", regEmail && !isEmail(regEmail) ? t("errEmailInvalid") : "");
           break;
         case "password":
           apply("password", !password ? "" : password.length < 8 ? t("errPasswordMin") : "");
@@ -221,13 +291,13 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
     });
   }
 
-  // Login field on-blur validation (id + password presence).
   function validateLoginField(field: string) {
     setLoginErrors((prev) => {
       const next = { ...prev };
-      if (field === "loginId") {
-        if (!loginId.trim()) next.loginId = t("errLoginIdRequired");
-        else delete next.loginId;
+      if (field === "email") {
+        if (!email.trim()) next.email = t("errEmailRequired");
+        else if (!isEmail(email.trim())) next.email = t("errEmailInvalid");
+        else delete next.email;
       }
       if (field === "loginPass") {
         if (!loginPass) next.loginPass = t("errPasswordRequired");
@@ -255,7 +325,10 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     const errs = validateLogin();
-    if (Object.keys(errs).length) { setLoginErrors(errs); return; }
+    if (Object.keys(errs).length) {
+      setLoginErrors(errs);
+      return;
+    }
     setLoginErrors({});
     // Sending the OTP is a real round-trip; surface it as a loading state
     // rather than jumping to the next step with no feedback.
@@ -268,12 +341,23 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
     const errs = validateRegister();
-    if (Object.keys(errs).length) { setRegErrors(errs); return; }
+    if (Object.keys(errs).length) {
+      setRegErrors(errs);
+      return;
+    }
     setRegErrors({});
     setSubmitting(true);
     await new Promise((r) => setTimeout(r, 700));
     setSubmitting(false);
     setStep("otp");
+  }
+
+  // Google returns an already-verified identity, so it skips the OTP step.
+  async function handleGoogle() {
+    setSubmitting(true);
+    await new Promise((r) => setTimeout(r, 700));
+    setSubmitting(false);
+    onSuccess();
   }
 
   function handleOtpChange(i: number, val: string) {
@@ -285,500 +369,396 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
     if (val && i < 5) otpRefs.current[i + 1]?.focus();
   }
 
-  function handleOtpKeyDown(i: number, e: React.KeyboardEvent) {
+  function handleOtpKeyDown(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Backspace" && !otp[i] && i > 0) otpRefs.current[i - 1]?.focus();
   }
 
   function handleOtpPaste(e: React.ClipboardEvent) {
     const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (text.length === 6) { setOtp(text.split("")); otpRefs.current[5]?.focus(); }
+    if (text.length === 6) {
+      setOtp(text.split(""));
+      otpRefs.current[5]?.focus();
+    }
   }
 
   function handleOtpVerify() {
-    if (otp.join("").length < 6) { setOtpError(t("errOtpIncomplete")); return; }
+    if (otp.join("").length < 6) {
+      setOtpError(t("errOtpIncomplete"));
+      return;
+    }
     onSuccess();
   }
 
-  /* ─── OTP SCREEN ─── */
+  /* ─── OTP ─── */
   if (step === "otp") {
     return (
-      <div className="flex h-screen w-full overflow-hidden">
-        <LeftPanel />
-        <div className="w-full lg:w-1/2 flex flex-col bg-[#F0F2F8] overflow-y-auto">
-          <div className="px-6 pt-6 pb-2 flex-shrink-0">
-            <button
-              onClick={() => setStep("tabs")}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-700 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm">{t("back")}</span>
-            </button>
+      <AuthShell onBack={() => setStep("form")}>
+        <div className="text-center">
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
+            style={{ backgroundColor: "#EEF2FF" }}
+          >
+            <MailCheck className="w-7 h-7" style={{ color: "#344EAD" }} aria-hidden />
           </div>
-          <div className="flex-1 flex items-center justify-center px-6 py-8">
-            <div className="w-full max-w-sm">
-              <div className="flex lg:hidden justify-center mb-8">
-                <img src={logoLcc} alt="LCC" className="w-20 h-20 object-contain rounded-2xl" />
-              </div>
-              <div className="text-center mb-8">
-                <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                  style={{ backgroundColor: "#EEF2FF" }}
-                >
-                  <Phone className="w-7 h-7" style={{ color: "#344EAD" }} />
-                </div>
-                <h2 className="text-gray-800 mb-2" style={{ fontSize: "22px" }}>{t("otpVerification")}</h2>
-                <p className="text-gray-500 text-sm">
-                  {t("otpSentTo")}<br />
-                  <span className="font-semibold text-gray-700">{maskedContact}</span>
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <div className="flex gap-2 justify-center mb-1" onPaste={handleOtpPaste}>
-                  {otp.map((digit, i) => (
-                    <input
-                      key={i}
-                      ref={(el) => { otpRefs.current[i] = el; }}
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={1}
-                      value={digit}
-                      onChange={(e) => handleOtpChange(i, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                      style={{ height: "52px", width: "44px" }}
-                      className={`text-center rounded-xl border-2 text-xl font-bold outline-none transition-all flex-shrink-0 ${
-                        otpError
-                          ? "border-red-400 bg-red-50 text-red-600"
-                          : digit
-                          ? "border-[#344EAD] bg-[#EEF2FF] text-[#344EAD]"
-                          : "border-gray-200 bg-gray-50 text-gray-800"
-                      } focus:border-[#344EAD] focus:bg-white focus:ring-2 focus:ring-[#344EAD]/15`}
-                    />
-                  ))}
-                </div>
-                {otpError && <p className="text-red-500 text-xs text-center mt-2">{otpError}</p>}
-                <button
-                  onClick={handleOtpVerify}
-                  className="w-full py-3.5 rounded-xl text-white text-sm font-semibold mt-5 transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "#344EAD" }}
-                >
-                  {t("verifyCode")}
-                </button>
-                <div className="mt-5 text-center">
-                  {countdown > 0 ? (
-                    <p className="text-gray-400 text-sm">
-                      {t("resendIn", { seconds: countdown })}
-                    </p>
-                  ) : (
-                    <button
-                      onClick={() => { setOtp(["","","","","",""]); setOtpError(""); setOtpResent(x=>!x); setTimeout(()=>otpRefs.current[0]?.focus(),50); }}
-                      className="flex items-center gap-1.5 mx-auto text-sm font-medium"
-                      style={{ color: "#344EAD" }}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      {t("resendOtp")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <h2 className="text-gray-900 text-xl font-bold">{t("otpVerification")}</h2>
+          <p className="text-gray-500 text-sm mt-1.5">
+            {t("otpSentTo")}
+            <br />
+            <span className="font-semibold text-gray-700">{maskedContact}</span>
+          </p>
         </div>
-      </div>
+
+        <div className="flex gap-2 justify-center mt-6" onPaste={handleOtpPaste}>
+          {otp.map((digit, i) => (
+            <input
+              key={i}
+              ref={(el) => {
+                otpRefs.current[i] = el;
+              }}
+              type="text"
+              inputMode="numeric"
+              maxLength={1}
+              value={digit}
+              aria-label={`${t("otpVerification")} ${i + 1}`}
+              onChange={(e) => handleOtpChange(i, e.target.value)}
+              onKeyDown={(e) => handleOtpKeyDown(i, e)}
+              style={{ height: "52px", width: "44px" }}
+              className={`text-center rounded-xl border-2 text-xl font-bold outline-none transition-all flex-shrink-0 ${
+                otpError
+                  ? "border-red-400 bg-red-50 text-red-600"
+                  : digit
+                  ? "border-[#344EAD] bg-[#EEF2FF] text-[#344EAD]"
+                  : "border-gray-200 bg-gray-50 text-gray-800"
+              } focus:border-[#344EAD] focus:bg-white focus:ring-2 focus:ring-[#344EAD]/15`}
+            />
+          ))}
+        </div>
+        {otpError && (
+          <p role="alert" className="text-red-500 text-xs text-center mt-2">
+            {otpError}
+          </p>
+        )}
+
+        <div className="mt-5">
+          <CtaButton type="button" onClick={handleOtpVerify}>
+            {t("verifyCode")}
+          </CtaButton>
+        </div>
+
+        <div className="mt-4 text-center">
+          {countdown > 0 ? (
+            <p className="text-gray-400 text-sm">{t("resendIn", { seconds: countdown })}</p>
+          ) : (
+            <button
+              onClick={() => {
+                setOtp(["", "", "", "", "", ""]);
+                setOtpError("");
+                setOtpResent((x) => !x);
+                setTimeout(() => otpRefs.current[0]?.focus(), 50);
+              }}
+              className="flex items-center gap-1.5 mx-auto text-sm font-semibold"
+              style={{ color: "#344EAD" }}
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden />
+              {t("resendOtp")}
+            </button>
+          )}
+        </div>
+      </AuthShell>
     );
   }
 
-  /* ─── LOGIN / REGISTER ─── */
-  return (
-    <div className="flex h-screen w-full overflow-hidden">
-      <LeftPanel />
+  /* ─── Sign in ─── */
+  if (mode === "login") {
+    return (
+      <AuthShell onBack={onBack}>
+        <h2 className="text-gray-900 text-lg font-bold">{t("welcomeBack")}</h2>
+        <p className="text-gray-500 text-xs mt-0.5">{t("welcomeBackSub")}</p>
 
-      {/* Right panel */}
-      <div className="w-full lg:w-1/2 flex flex-col bg-[#F0F2F8] overflow-y-auto">
-        <div className="px-6 pt-6 pb-2 flex-shrink-0">
+        <form className="mt-3.5 space-y-3" onSubmit={handleLoginSubmit} noValidate>
+          <div>
+            <FieldLabel>{t("emailLabel")}</FieldLabel>
+            <input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setLoginErrors((x) => ({ ...x, email: "" }));
+              }}
+              onBlur={() => validateLoginField("email")}
+              className={`${inputBase} ${loginErrors.email ? errClass : normalClass}`}
+            />
+            <FieldError msg={loginErrors.email} />
+          </div>
+
+          <div>
+            <FieldLabel>{t("passwordLabel")}</FieldLabel>
+            <div className="relative">
+              <input
+                type={showLoginPass ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder={t("passwordPlaceholder")}
+                value={loginPass}
+                onChange={(e) => {
+                  setLoginPass(e.target.value);
+                  setLoginErrors((x) => ({ ...x, loginPass: "" }));
+                }}
+                onBlur={() => validateLoginField("loginPass")}
+                className={`${inputBase} pr-11 ${loginErrors.loginPass ? errClass : normalClass}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowLoginPass((s) => !s)}
+                aria-label={showLoginPass ? t("hidePassword") : t("showPassword")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <FieldError msg={loginErrors.loginPass} />
+          </div>
+
+          <CtaButton loading={submitting}>{t("signIn")}</CtaButton>
+        </form>
+
+        {/* Google */}
+        <p className="text-center text-gray-400 text-[11px] my-3.5">{t("orContinueWith")}</p>
+        <button
+          type="button"
+          onClick={handleGoogle}
+          className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border border-gray-200 bg-gray-50/60 transition-colors hover:bg-gray-100 text-sm font-semibold text-gray-700 active:scale-[0.99]"
+        >
+          <GoogleIcon />
+          {t("continueWithGoogle")}
+        </button>
+
+        <div className="flex items-center justify-between mt-3.5">
+          <button type="button" className="text-xs font-semibold" style={{ color: "#344EAD" }}>
+            {t("forgotPassword")}
+          </button>
           <button
-            onClick={onBack}
-            className="flex items-center gap-2 text-gray-500 hover:text-gray-700 transition-colors"
+            type="button"
+            onClick={() => navigateTo("help")}
+            className="text-xs font-semibold"
+            style={{ color: "#344EAD" }}
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">{t("backToHome")}</span>
+            {t("needHelp")}
           </button>
         </div>
 
-        <div className="flex-1 flex items-start justify-center px-6 py-4">
-          <div className="w-full max-w-sm">
-            {/* Logo — mobile only */}
-            <div className="flex lg:hidden justify-center mb-6">
-              <img src={logoLcc} alt="LCC" className="w-16 h-16 object-contain rounded-2xl" />
-            </div>
+        <p className="text-center text-xs text-gray-400 mt-3.5">
+          {t("noAccount")}{" "}
+          <button
+            type="button"
+            onClick={() => setMode("register")}
+            className="text-xs font-bold"
+            style={{ color: "#344EAD" }}
+          >
+            {t("register")}
+          </button>
+        </p>
+      </AuthShell>
+    );
+  }
 
-            <div className="mb-5">
-              <h2 className="text-gray-800" style={{ fontSize: "22px" }}>
-                {mode === "login" ? t("welcomeBack") : t("createAccount")}
-              </h2>
-              <p className="text-gray-500 text-sm mt-1">
-                {mode === "login" ? t("welcomeBackSub") : t("createAccountSub")}
-              </p>
-            </div>
+  /* ─── Register ─── */
+  return (
+    <AuthShell onBack={onBack}>
+      <h2 className="text-gray-900 text-lg font-bold">{t("createAccount")}</h2>
+      <p className="text-gray-500 text-xs mt-0.5">{t("createAccountSub")}</p>
 
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              {/* Tab switcher */}
-              <div className="flex border-b border-gray-100">
-                {(["login", "register"] as AuthMode[]).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => { setMode(m); setLoginErrors({}); setRegErrors({}); }}
-                    className={`flex-1 py-3.5 text-sm font-semibold transition-colors relative ${
-                      mode === m ? "text-[#344EAD]" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                  >
-                    {m === "login" ? t("login") : t("register")}
-                    {mode === m && (
-                      <span
-                        className="absolute bottom-0 left-6 right-6 h-0.5 rounded-full"
-                        style={{ backgroundColor: "#344EAD" }}
-                      />
-                    )}
-                  </button>
+      <form className="mt-5 space-y-4" onSubmit={handleRegisterSubmit} noValidate>
+        <div>
+          <FieldLabel>{t("fullNameLabel")}</FieldLabel>
+          <input
+            type="text"
+            autoComplete="name"
+            placeholder={t("fullNamePlaceholder")}
+            value={fullName}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              setRegErrors((x) => ({ ...x, fullName: "" }));
+            }}
+            onBlur={() => validateRegField("fullName")}
+            className={`${inputBase} ${regErrors.fullName ? errClass : normalClass}`}
+          />
+          <FieldError msg={regErrors.fullName} />
+        </div>
+
+        <div>
+          <FieldLabel>{t("phoneLabel")}</FieldLabel>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder={t("phonePlaceholder")}
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setRegErrors((x) => ({ ...x, phone: "" }));
+            }}
+            onBlur={() => validateRegField("phone")}
+            className={`${inputBase} ${regErrors.phone ? errClass : normalClass}`}
+          />
+          <FieldError msg={regErrors.phone} />
+        </div>
+
+        <div>
+          <FieldLabel>
+            {t("emailLabel")}{" "}
+            <span className="font-normal text-gray-400">{t("optional")}</span>
+          </FieldLabel>
+          <input
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder={t("emailPlaceholder")}
+            value={regEmail}
+            onChange={(e) => {
+              setRegEmail(e.target.value);
+              setRegErrors((x) => ({ ...x, regEmail: "" }));
+            }}
+            onBlur={() => validateRegField("regEmail")}
+            className={`${inputBase} ${regErrors.regEmail ? errClass : normalClass}`}
+          />
+          <FieldError msg={regErrors.regEmail} />
+        </div>
+
+        <div>
+          <FieldLabel>{t("passwordLabel")}</FieldLabel>
+          <div className="relative">
+            <input
+              type={showPass ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder={t("registerPasswordPlaceholder")}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setRegErrors((x) => ({ ...x, password: "" }));
+              }}
+              onBlur={() => validateRegField("password")}
+              className={`${inputBase} pr-11 ${regErrors.password ? errClass : normalClass}`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPass((s) => !s)}
+              aria-label={showPass ? t("hidePassword") : t("showPassword")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <FieldError msg={regErrors.password} />
+          {password && !regErrors.password && (
+            <div className="flex items-center gap-2 mt-2">
+              <div className="flex-1 flex gap-1">
+                {[1, 2, 3, 4].map((i) => (
+                  <span
+                    key={i}
+                    className="h-1 flex-1 rounded-full transition-colors"
+                    style={{
+                      backgroundColor: i <= passStrength ? strengthColors[passStrength] : "#E5E7EB",
+                    }}
+                  />
                 ))}
               </div>
-
-              <div className="p-5">
-                {/* ══ LOGIN ══ */}
-                {mode === "login" && (
-                  <form onSubmit={handleLoginSubmit} className="space-y-4">
-                    {/* Phone / Email */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">
-                        {t("loginIdLabel")}
-                      </label>
-                      <div className="relative">
-                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                          {loginId.includes("@")
-                            ? <Mail className="w-4 h-4 text-gray-400" />
-                            : <Phone className="w-4 h-4 text-gray-400" />}
-                        </div>
-                        <input
-                          type="text"
-                          placeholder={t("loginIdPlaceholder")}
-                          value={loginId}
-                          onChange={(e) => { setLoginId(e.target.value); setLoginErrors(x => ({ ...x, loginId: "" })); }}
-                          onBlur={() => validateLoginField("loginId")}
-                          className={`${inputBase} pl-10 ${loginErrors.loginId ? errClass : normalClass}`}
-                        />
-                      </div>
-                      <FieldError msg={loginErrors.loginId} />
-                    </div>
-
-                    {/* Password */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-medium text-gray-600">{t("passwordLabel")}</label>
-                        <button type="button" className="text-xs font-medium" style={{ color: "#344EAD" }}>
-                          {t("forgotPassword")}
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type={showLoginPass ? "text" : "password"}
-                          placeholder={t("passwordPlaceholder")}
-                          value={loginPass}
-                          onChange={(e) => { setLoginPass(e.target.value); setLoginErrors(x => ({ ...x, loginPass: "" })); }}
-                          onBlur={() => validateLoginField("loginPass")}
-                          className={`${inputBase} pl-10 pr-10 ${loginErrors.loginPass ? errClass : normalClass}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowLoginPass(s => !s)}
-                          aria-label={showLoginPass ? t("hidePassword") : t("showPassword")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-gray-600"
-                        >
-                          {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                      <FieldError msg={loginErrors.loginPass} />
-                    </div>
-
-                    {/* Security Check */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">
-                        {t("securityCheckLabel")}
-                      </label>
-                      <div
-                        className="flex items-center gap-2 p-2.5 rounded-xl border"
-                        style={{ borderColor: loginErrors.math ? "#F87171" : "#E5E7EB", backgroundColor: loginErrors.math ? "#FEF2F2" : "#F9FAFB" }}
-                      >
-                        {/* Equation pill */}
-                        <div
-                          className="flex items-center justify-center px-4 py-2 rounded-lg flex-shrink-0"
-                          style={{ backgroundColor: "#EEF2FF", minWidth: "108px" }}
-                        >
-                          <span className="font-bold text-sm tracking-wide" style={{ color: "#344EAD" }}>
-                            {math.a} + {math.b} = ?
-                          </span>
-                        </div>
-                        {/* Answer */}
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          placeholder={t("answerPlaceholder")}
-                          maxLength={2}
-                          value={mathInput}
-                          onChange={(e) => { setMathInput(e.target.value.replace(/\D/g, "")); setLoginErrors(x => ({ ...x, math: "" })); }}
-                          className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-center font-semibold text-gray-800 outline-none focus:border-[#344EAD] focus:ring-2 focus:ring-[#344EAD]/15 placeholder:text-gray-300 placeholder:font-normal"
-                        />
-                        {/* Refresh */}
-                        <button
-                          type="button"
-                          onClick={() => { setMath(generateMath()); setMathInput(""); }}
-                          className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 bg-white hover:bg-gray-100 transition-colors flex-shrink-0"
-                          title={t("newQuestion")}
-                        >
-                          <RefreshCw className="w-3.5 h-3.5 text-gray-400" />
-                        </button>
-                      </div>
-                      <FieldError msg={loginErrors.math} />
-                    </div>
-
-                    {/* Sign In button */}
-                    <Button
-                      type="submit"
-                      size="lg"
-                      fullWidth
-                      loading={submitting}
-                      trailingIcon={<ChevronRight className="w-4 h-4" />}
-                    >
-                      {t("signIn")}
-                    </Button>
-
-                    {/* Divider */}
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-px bg-gray-100" />
-                      <span className="text-gray-400 text-xs">{t("orContinueWith")}</span>
-                      <div className="flex-1 h-px bg-gray-100" />
-                    </div>
-
-                    {/* Google button */}
-                    <button
-                      type="button"
-                      className="w-full flex items-center justify-center gap-3 py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 shadow-sm"
-                    >
-                      <GoogleIcon />
-                      {t("continueWithGoogle")}
-                    </button>
-
-                    <p className="text-center text-xs text-gray-400">
-                      {t("noAccount")}{" "}
-                      <button
-                        type="button"
-                        className="text-xs font-semibold"
-                        style={{ color: "#344EAD" }}
-                        onClick={() => { setMode("register"); setLoginErrors({}); }}
-                      >
-                        {t("register")}
-                      </button>
-                    </p>
-                  </form>
-                )}
-
-                {/* ══ REGISTER ══ */}
-                {mode === "register" && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                    {/* Full Name */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">{t("fullNameLabel")}</label>
-                      <div className="relative">
-                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type="text"
-                          placeholder={t("fullNamePlaceholder")}
-                          value={fullName}
-                          onChange={(e) => { setFullName(e.target.value); setRegErrors(x => ({ ...x, fullName: "" })); }}
-                          onBlur={() => validateRegField("fullName")}
-                          className={`${inputBase} pl-10 ${regErrors.fullName ? errClass : normalClass}`}
-                        />
-                      </div>
-                      <FieldError msg={regErrors.fullName} />
-                    </div>
-
-                    {/* Phone */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">{t("phoneLabel")}</label>
-                      <div className="relative">
-                        <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type="tel"
-                          placeholder={t("phonePlaceholder")}
-                          value={phone}
-                          onChange={(e) => { setPhone(e.target.value); setRegErrors(x => ({ ...x, phone: "" })); }}
-                          onBlur={() => validateRegField("phone")}
-                          className={`${inputBase} pl-10 ${regErrors.phone ? errClass : normalClass}`}
-                        />
-                      </div>
-                      <FieldError msg={regErrors.phone} />
-                    </div>
-
-                    {/* Email optional */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">
-                        {t("emailLabel")}
-                        <span className="ml-1.5 text-gray-400 font-normal">{t("optional")}</span>
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type="email"
-                          placeholder={t("emailPlaceholder")}
-                          value={email}
-                          onChange={(e) => { setEmail(e.target.value); setRegErrors(x => ({ ...x, email: "" })); }}
-                          onBlur={() => validateRegField("email")}
-                          className={`${inputBase} pl-10 ${regErrors.email ? errClass : normalClass}`}
-                        />
-                      </div>
-                      <FieldError msg={regErrors.email} />
-                    </div>
-
-                    {/* Password */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">{t("passwordLabel")}</label>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type={showPass ? "text" : "password"}
-                          placeholder={t("registerPasswordPlaceholder")}
-                          value={password}
-                          onChange={(e) => { setPassword(e.target.value); setRegErrors(x => ({ ...x, password: "", confirmPassword: "" })); }}
-                          onBlur={() => validateRegField("password")}
-                          className={`${inputBase} pl-10 pr-10 ${regErrors.password ? errClass : normalClass}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPass(s => !s)}
-                          aria-label={showPass ? t("hidePassword") : t("showPassword")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-gray-600"
-                        >
-                          {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                      {password && (
-                        <>
-                          <div className="flex gap-1 mt-2">
-                            {[1,2,3,4].map((lvl) => (
-                              <div key={lvl} className="h-1 flex-1 rounded-full transition-colors"
-                                style={{ backgroundColor: lvl <= passStrength ? strengthColors[passStrength] : "#E5E7EB" }}
-                              />
-                            ))}
-                          </div>
-                          <p className="text-xs mt-1.5" style={{ color: strengthTextColors[passStrength] }}>
-                            {t("strengthLabel")}: <span className="font-semibold">{strengthLabels[passStrength]}</span>
-                          </p>
-                        </>
-                      )}
-                      <FieldError msg={regErrors.password} />
-                    </div>
-
-                    {/* Confirm Password */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">{t("confirmPasswordLabel")}</label>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <input
-                          type={showConfirmPass ? "text" : "password"}
-                          placeholder={t("confirmPasswordPlaceholder")}
-                          value={confirmPassword}
-                          onChange={(e) => { setConfirmPassword(e.target.value); setRegErrors(x => ({ ...x, confirmPassword: "" })); }}
-                          onBlur={() => validateRegField("confirmPassword")}
-                          className={`${inputBase} pl-10 pr-16 ${regErrors.confirmPassword ? errClass : normalClass}`}
-                        />
-                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                          {confirmPassword && password === confirmPassword && (
-                            <CheckCircle className="w-4 h-4 text-green-500" />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPass(s => !s)}
-                            aria-label={showConfirmPass ? t("hidePassword") : t("showPassword")}
-                            className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-gray-600"
-                          >
-                            {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-                      <FieldError msg={regErrors.confirmPassword} />
-                      {confirmPassword && password === confirmPassword && !regErrors.confirmPassword && (
-                        <p className="flex items-center gap-1 text-xs text-green-600 mt-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                          {t("passwordMatch")}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Agreement checkbox */}
-                    <div>
-                      <label className="flex items-start gap-3 cursor-pointer group">
-                        <div className="relative mt-0.5 flex-shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={agreed}
-                            onChange={(e) => { setAgreed(e.target.checked); setRegErrors(x => ({ ...x, agreed: "" })); }}
-                            className="sr-only"
-                          />
-                          <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
-                            agreed ? "border-[#344EAD] bg-[#344EAD]"
-                            : regErrors.agreed ? "border-red-400 bg-red-50"
-                            : "border-gray-300 bg-white group-hover:border-[#344EAD]/50"
-                          }`}>
-                            {agreed && (
-                              <svg viewBox="0 0 12 10" className="w-3 h-3 fill-none stroke-white stroke-2">
-                                <polyline points="1,5 4,8 11,1" />
-                              </svg>
-                            )}
-                          </div>
-                        </div>
-                        <span className={`text-xs leading-relaxed ${regErrors.agreed ? "text-red-500" : "text-gray-500"}`}>
-                          {t("agreePrefix")}{" "}
-                          <button type="button" className="text-xs font-semibold underline" style={{ color: "#344EAD" }}>{t("termsOfService")}</button>
-                          {" "}{t("and")}{" "}
-                          <button type="button" className="text-xs font-semibold underline" style={{ color: "#344EAD" }}>{t("privacyPolicy")}</button>
-                          {" "}{t("agreeSuffix")}
-                        </span>
-                      </label>
-                      <FieldError msg={regErrors.agreed} />
-                    </div>
-
-                    {/* Submit */}
-                    <Button
-                      type="submit"
-                      size="lg"
-                      fullWidth
-                      loading={submitting}
-                      trailingIcon={<ChevronRight className="w-4 h-4" />}
-                    >
-                      {t("createAccount")}
-                    </Button>
-
-                    <p className="text-center text-xs text-gray-400">
-                      {t("haveAccount")}{" "}
-                      <button
-                        type="button"
-                        className="text-xs font-semibold"
-                        style={{ color: "#344EAD" }}
-                        onClick={() => { setMode("login"); setRegErrors({}); }}
-                      >
-                        {t("signIn")}
-                      </button>
-                    </p>
-                  </form>
-                )}
-              </div>
+              <span
+                className="text-[11px] font-semibold flex-shrink-0"
+                style={{ color: strengthTextColors[passStrength] }}
+              >
+                {strengthLabels[passStrength]}
+              </span>
             </div>
-
-            <p className="text-center text-gray-400 text-xs mt-5 pb-6">
-              {t("ministry")}
-            </p>
-          </div>
+          )}
         </div>
-      </div>
-    </div>
+
+        <div>
+          <FieldLabel>{t("confirmPasswordLabel")}</FieldLabel>
+          <div className="relative">
+            <input
+              type={showConfirmPass ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder={t("confirmPasswordPlaceholder")}
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setRegErrors((x) => ({ ...x, confirmPassword: "" }));
+              }}
+              onBlur={() => validateRegField("confirmPassword")}
+              className={`${inputBase} pr-11 ${regErrors.confirmPassword ? errClass : normalClass}`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPass((s) => !s)}
+              aria-label={showConfirmPass ? t("hidePassword") : t("showPassword")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <FieldError msg={regErrors.confirmPassword} />
+          {confirmPassword && password === confirmPassword && !regErrors.confirmPassword && (
+            <p className="flex items-center gap-1 text-xs mt-1.5" style={{ color: "#15803D" }}>
+              <Check className="w-3.5 h-3.5" aria-hidden />
+              {t("passwordMatch")}
+            </p>
+          )}
+        </div>
+
+        {/* Terms */}
+        <div>
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                setRegErrors((x) => ({ ...x, agreed: "" }));
+              }}
+              className="mt-0.5 w-4 h-4 flex-shrink-0 rounded accent-[#344EAD]"
+            />
+            <span className="text-xs text-gray-500 leading-relaxed">
+              {t("agreePrefix")}{" "}
+              <span className="font-semibold" style={{ color: "#344EAD" }}>
+                {t("termsOfService")}
+              </span>{" "}
+              {t("and")}{" "}
+              <span className="font-semibold" style={{ color: "#344EAD" }}>
+                {t("privacyPolicy")}
+              </span>{" "}
+              {t("agreeSuffix")}
+            </span>
+          </label>
+          <FieldError msg={regErrors.agreed} />
+        </div>
+
+        <CtaButton loading={submitting}>{t("createAccount")}</CtaButton>
+      </form>
+
+      <p className="text-center text-gray-400 text-[11px] my-3.5">{t("orContinueWith")}</p>
+      <button
+        type="button"
+        onClick={handleGoogle}
+        className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border border-gray-200 bg-gray-50/60 transition-colors hover:bg-gray-100 text-sm font-semibold text-gray-700 active:scale-[0.99]"
+      >
+        <GoogleIcon />
+        {t("continueWithGoogle")}
+      </button>
+
+      <p className="text-center text-xs text-gray-400 mt-3.5">
+        {t("haveAccount")}{" "}
+        <button
+          type="button"
+          onClick={() => setMode("login")}
+          className="text-xs font-bold"
+          style={{ color: "#344EAD" }}
+        >
+          {t("login")}
+        </button>
+      </p>
+    </AuthShell>
   );
 }

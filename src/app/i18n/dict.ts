@@ -25,6 +25,7 @@ import { tutorial } from "./ns/tutorial";
 import { chat } from "./ns/chat";
 import { yourId } from "./ns/yourId";
 import { help } from "./ns/help";
+import { onboarding } from "./ns/onboarding";
 
 export const NAMESPACES = {
   layout,
@@ -49,6 +50,7 @@ export const NAMESPACES = {
   chat,
   yourId,
   help,
+  onboarding,
 } as const;
 
 export type Namespaces = typeof NAMESPACES;

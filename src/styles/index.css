@@ -40,11 +40,52 @@
   animation: lcc-dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* ── Boot splash (LoadingScreen) ── */
+@keyframes lcc-boot-bar {
+  from { width: 8%; }
+  to { width: 100%; }
+}
+@keyframes lcc-boot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes lcc-boot-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.lcc-boot-bar {
+  width: 8%;
+  animation: lcc-boot-bar var(--lcc-boot-ms, 1800ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.lcc-boot-logo {
+  animation: lcc-boot-float 2.6s ease-in-out infinite;
+}
+.lcc-boot-ring {
+  animation: lcc-boot-ring 2.2s ease-out infinite;
+}
+
+/* ── Splash / onboarding slide entrance ── */
+@keyframes lcc-slide-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.lcc-slide-in {
+  animation: lcc-slide-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* Respect users who prefer reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   .lcc-overlay-in,
-  .lcc-dialog-in {
+  .lcc-dialog-in,
+  .lcc-slide-in,
+  .lcc-boot-logo,
+  .lcc-boot-ring {
     animation: none;
+  }
+  /* The bar still needs to look complete, just without the sweep. */
+  .lcc-boot-bar {
+    animation: none;
+    width: 100%;
   }
   * {
     scroll-behavior: auto !important;

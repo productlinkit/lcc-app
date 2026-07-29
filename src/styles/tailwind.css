@@ -2,3 +2,29 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 @import 'tw-animate-css';
+
+/*
+ * ── Mobile-only rendering ──
+ *
+ * This product ships as a phone app; the web build exists as its reference.
+ * Every screen must therefore look the same in a desktop browser as it does on
+ * a handset, so the responsive breakpoints are pushed out of reach: no sm:/md:/
+ * lg: variant ever matches, and each screen renders its mobile layout inside the
+ * phone column (see MobileFrame in app/App.tsx).
+ *
+ * Two consequences worth knowing:
+ *   • The desktop-only blocks disappear on their own — the wide nav row in the
+ *     header (hidden lg:flex), the 4-column footer (hidden lg:block) — while the
+ *     mobile bottom nav (lg:hidden) stays visible.
+ *   • The ~135 sm:/md:/lg: classes still in the codebase are now dead weight.
+ *     They are removed screen by screen as each one is migrated, rather than in
+ *     one sweeping edit.
+ *
+ * To bring the responsive web layout back, restore the Tailwind defaults:
+ * 40rem / 48rem / 64rem.
+ */
+@theme {
+  --breakpoint-sm: 9999px;
+  --breakpoint-md: 9999px;
+  --breakpoint-lg: 9999px;
+}

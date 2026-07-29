@@ -2,13 +2,9 @@ import { ns } from "../types";
 
 export const auth = ns({
   en: {
-    // Left panel
+    // Brand block over the photo
     brand: "Lao Citizen Center",
-    brandTagline: "Information and daily-life service center for Lao citizens",
-    featureRequestDocs: "Request official documents",
-    featurePayFees: "Pay fees and electricity bills",
-    featureTrackStatus: "Track request status",
-    ministry: "Ministry of Interior · Lao PDR",
+    heroSub: "Government Services App",
 
     // Back links
     back: "Back",
@@ -25,20 +21,18 @@ export const auth = ns({
     register: "Register",
 
     // Login fields
-    loginIdLabel: "Phone Number or Email",
-    loginIdPlaceholder: "+856 20 XXXX XXXX or email@...",
     passwordLabel: "Password",
     showPassword: "Show password",
     hidePassword: "Hide password",
     forgotPassword: "Forgot password?",
     passwordPlaceholder: "Enter your password",
-    securityCheckLabel: "Security Check",
-    answerPlaceholder: "Answer",
-    newQuestion: "New question",
     signIn: "Sign In",
     orContinueWith: "or continue with",
     continueWithGoogle: "Continue with Google",
     noAccount: "Don't have an account?",
+    needHelp: "Need help?",
+    trustLine: "Secure · Private · Trusted",
+    trustSub: "Your data is protected by the Government of Lao PDR",
 
     // Register fields
     fullNameLabel: "Full Name",
@@ -66,10 +60,8 @@ export const auth = ns({
     resendOtp: "Resend OTP",
 
     // Validation
-    errLoginIdRequired: "Phone number or email is required",
+    errEmailRequired: "Email address is required",
     errPasswordRequired: "Password is required",
-    errSecurityRequired: "Please answer the security question",
-    errSecurityIncorrect: "Incorrect answer, please try again",
     errFullNameRequired: "Full name is required",
     errPhoneRequired: "Phone number is required",
     errPhoneInvalid: "Enter a valid phone number",
@@ -87,13 +79,9 @@ export const auth = ns({
     passwordMatch: "Passwords match",
   },
   lo: {
-    // Left panel
+    // Brand block over the photo
     brand: "ສູນພົນລະເມືອງລາວ",
-    brandTagline: "ສູນບໍລິການດ້ານຂໍ້ມູນຂ່າວສານ ແລະ ການດຳລົງຊີວິດຂອງພົນລະເມືອງລາວ",
-    featureRequestDocs: "ຮ້ອງຂໍເອກະສານລັດຖະການ",
-    featurePayFees: "ຊຳລະຄ່າທຳນຽມ ແລະ ຄ່າໄຟ",
-    featureTrackStatus: "ຕິດຕາມສະຖານະຄຳຮ້ອງ",
-    ministry: "ກະຊວງພາຍໃນ · ສປປ ລາວ",
+    heroSub: "ແອັບບໍລິການລັດຖະບານ",
 
     // Back links
     back: "ກັບຄືນ",
@@ -110,20 +98,18 @@ export const auth = ns({
     register: "ລົງທະບຽນ",
 
     // Login fields
-    loginIdLabel: "ເບີໂທ ຫຼື ອີເມວ",
-    loginIdPlaceholder: "+856 20 XXXX XXXX ຫຼື email@...",
     passwordLabel: "ລະຫັດຜ່ານ",
     showPassword: "ສະແດງລະຫັດຜ່ານ",
     hidePassword: "ເຊື່ອງລະຫັດຜ່ານ",
     forgotPassword: "ລືມລະຫັດຜ່ານ?",
     passwordPlaceholder: "ປ້ອນລະຫັດຜ່ານຂອງທ່ານ",
-    securityCheckLabel: "ກວດສອບຄວາມປອດໄພ",
-    answerPlaceholder: "ຄຳຕອບ",
-    newQuestion: "ຄຳຖາມໃໝ່",
     signIn: "ເຂົ້າສູ່ລະບົບ",
     orContinueWith: "ຫຼື ສືບຕໍ່ດ້ວຍ",
     continueWithGoogle: "ສືບຕໍ່ດ້ວຍ Google",
     noAccount: "ຍັງບໍ່ມີບັນຊີ?",
+    needHelp: "ຕ້ອງການຄວາມຊ່ວຍເຫຼືອ?",
+    trustLine: "ປອດໄພ · ເປັນສ່ວນຕົວ · ເຊື່ອຖືໄດ້",
+    trustSub: "ຂໍ້ມູນຂອງທ່ານໄດ້ຮັບການປົກປ້ອງໂດຍລັດຖະບານ ສປປ ລາວ",
 
     // Register fields
     fullNameLabel: "ຊື່ ແລະ ນາມສະກຸນ",
@@ -151,10 +137,8 @@ export const auth = ns({
     resendOtp: "ສົ່ງ OTP ໃໝ່",
 
     // Validation
-    errLoginIdRequired: "ຕ້ອງປ້ອນເບີໂທ ຫຼື ອີເມວ",
+    errEmailRequired: "ຕ້ອງປ້ອນທີ່ຢູ່ອີເມວ",
     errPasswordRequired: "ຕ້ອງປ້ອນລະຫັດຜ່ານ",
-    errSecurityRequired: "ກະລຸນາຕອບຄຳຖາມຄວາມປອດໄພ",
-    errSecurityIncorrect: "ຄຳຕອບບໍ່ຖືກຕ້ອງ, ກະລຸນາລອງໃໝ່",
     errFullNameRequired: "ຕ້ອງປ້ອນຊື່ ແລະ ນາມສະກຸນ",
     errPhoneRequired: "ຕ້ອງປ້ອນເບີໂທລະສັບ",
     errPhoneInvalid: "ກະລຸນາປ້ອນເບີໂທທີ່ຖືກຕ້ອງ",

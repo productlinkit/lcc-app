@@ -3,6 +3,7 @@ import {
   Search,
   X,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   LifeBuoy,
   UserCircle,
@@ -212,8 +213,15 @@ const ARTICLES: Article[] = [
   },
 ];
 
-export function HelpCenterPage({ onTabChange }: { onTabChange: (tab: string) => void }) {
+export function HelpCenterPage({
+  onTabChange,
+  onBack,
+}: {
+  onTabChange: (tab: string) => void;
+  onBack: () => void;
+}) {
   const t = useT("help");
+  const tc = useT("common");
   const { lang } = useLang();
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<HelpCat | "all">("all");
@@ -238,14 +246,26 @@ export function HelpCenterPage({ onTabChange }: { onTabChange: (tab: string) => 
     <div className="min-h-full">
       {/* Header band */}
       <div
-        className="relative overflow-hidden px-4 lg:px-8 pt-10 pb-12 text-white"
+        className="relative overflow-hidden px-4 lg:px-8 pt-4 pb-12 text-white"
         style={{ background: "linear-gradient(135deg, #344EAD 0%, #1a2d7a 100%)" }}
       >
         <div
           className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full"
           style={{ background: "radial-gradient(circle, rgba(245,158,11,0.28) 0%, transparent 70%)" }}
         />
-        <div className="relative max-w-3xl mx-auto text-center">
+        {/* Help is a sub-page, so the bottom nav is hidden here — without this
+            control there is no way back other than the browser's. */}
+        <div className="relative max-w-3xl mx-auto">
+          <button
+            onClick={onBack}
+            aria-label={tc("back")}
+            className="w-9 h-9 -ml-1 rounded-xl flex items-center justify-center text-white/90 hover:bg-white/15 transition-colors focus-ring-on-dark"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="relative max-w-3xl mx-auto text-center mt-2">
           <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-4">
             <LifeBuoy className="w-7 h-7 text-white" />
           </div>

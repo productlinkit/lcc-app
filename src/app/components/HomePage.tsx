@@ -24,8 +24,6 @@ import { getServiceConfig, formatLak, formatFee } from "../serviceConfig";
 import { GlassIcon } from "./GlassIcon";
 import { ServiceCard } from "./ServiceCard";
 import { useT, useLang } from "../i18n";
-import laoFlag from "../../imports/lao-flag.png";
-import bgCta from "../../imports/bg-cta.png";
 import civilPopulationImg from "../../imports/civil-population.png";
 import immigrationImg from "../../imports/immigration.png";
 import taxPaymentImg from "../../imports/tax-payment.png";
@@ -47,14 +45,6 @@ const DEFAULT_HOME_SERVICES = [
 
 const STORAGE_KEY = "lcc_home_services";
 
-// Quantitative highlights shown below the service list
-const STATS = [
-  { value: `${SERVICES.length}+`, label: { en: "Digital services", lo: "ບໍລິການດິຈິຕອນ" } },
-  { value: "18", label: { en: "Provinces covered", lo: "ແຂວງທົ່ວປະເທດ" } },
-  { value: "24/7", label: { en: "Online access", lo: "ເຂົ້າໃຊ້ອອນລາຍ" } },
-  { value: "100%", label: { en: "Paperless & digital", lo: "ບໍ່ໃຊ້ເຈ້ຍ ທັງໝົດ" } },
-] as const;
-
 // Category slider — image cards (local photo bg + title + benefit line); a color
 // gradient shows underneath as a fallback while the image loads.
 const CATEGORY_SLIDES = [
@@ -66,46 +56,6 @@ const CATEGORY_SLIDES = [
   { id: "welfare", img: socialProtectionImg, en: "Social assistance, benefits and support for those who need it.", lo: "ການຊ່ວຍເຫຼືອສັງຄົມ, ສະຫວັດດີການ ແລະ ການສະໜັບສະໜູນ ສຳລັບຜູ້ທີ່ຕ້ອງການ." },
   { id: "education", img: educationImg, en: "Schools, scholarships and student services for every stage.", lo: "ໂຮງຮຽນ, ທຶນການສຶກສາ ແລະ ການບໍລິການນັກຮຽນ ໃນທຸກຂັ້ນ." },
   { id: "health", img: healthImg, en: "Access healthcare, insurance and medical services near you.", lo: "ເຂົ້າເຖິງການດູແລສຸຂະພາບ, ປະກັນໄພ ແລະ ການບໍລິການທາງການແພດ." },
-] as const;
-
-// "Services for Everyone" slider — featured services with the responsible entity
-const EVERYONE_SERVICES = [
-  {
-    id: "resident",
-    dept: { en: "District Administration Office", lo: "ຫ້ອງການປົກຄອງເມືອງ" },
-    en: "Request an official certificate proving your current residential address.",
-    lo: "ຂໍໃບຢັ້ງຢືນທາງການ ເພື່ອຢືນຢັນທີ່ຢູ່ອາໄສປັດຈຸບັນຂອງທ່ານ.",
-  },
-  {
-    id: "birth",
-    dept: { en: "Family Registration Office", lo: "ຫ້ອງການທະບຽນຄອບຄົວ" },
-    en: "Register a new birth and receive the official birth certificate.",
-    lo: "ຂຶ້ນທະບຽນການເກີດ ແລະ ຮັບໃບຢັ້ງຢືນການເກີດທາງການ.",
-  },
-  {
-    id: "marriage",
-    dept: { en: "Family Registration Office", lo: "ຫ້ອງການທະບຽນຄອບຄົວ" },
-    en: "Register your marriage and obtain an official marriage certificate.",
-    lo: "ຂຶ້ນທະບຽນການແຕ່ງດອງ ແລະ ຮັບໃບຢັ້ງຢືນການແຕ່ງດອງທາງການ.",
-  },
-  {
-    id: "family-book",
-    dept: { en: "Ministry of Home Affairs", lo: "ກະຊວງພາຍໃນ" },
-    en: "Create or update your household registration book online.",
-    lo: "ສ້າງ ຫຼື ອັບເດດປຶ້ມສຳມະໂນຄົວຂອງທ່ານແບບອອນລາຍ.",
-  },
-  {
-    id: "death",
-    dept: { en: "Family Registration Office", lo: "ຫ້ອງການທະບຽນຄອບຄົວ" },
-    en: "Register a death and receive the official record.",
-    lo: "ຂຶ້ນທະບຽນການເສຍຊີວິດ ແລະ ຮັບເອກະສານທາງການ.",
-  },
-  {
-    id: "divorce",
-    dept: { en: "People's Court", lo: "ສານປະຊາຊົນ" },
-    en: "Register a divorce and obtain the legal certificate.",
-    lo: "ຂຶ້ນທະບຽນການຢ່າຮ້າງ ແລະ ຮັບໃບຢັ້ງຢືນຕາມກົດໝາຍ.",
-  },
 ] as const;
 
 // Consistent, centered section heading (matches the "Services for Everyone" style)
@@ -171,7 +121,6 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
 
   // Horizontal sliders (category + featured services)
   const categoryRef = useRef<HTMLDivElement>(null);
-  const everyoneRef = useRef<HTMLDivElement>(null);
   const newsRef = useRef<HTMLDivElement>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const slideBy = (ref: React.RefObject<HTMLDivElement | null>, dir: number) =>
@@ -238,36 +187,27 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
         authenticated={isAuthenticated}
         onSignIn={() => onTabChange("account")}
       >
-        <div className="flex gap-2">
-          <div className="flex-1 flex items-center gap-2 bg-white rounded-xl px-4 py-3 shadow-md">
-            <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
-            <input
-              type="text"
-              placeholder={t("searchPlaceholder")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent outline-none text-gray-700 text-sm placeholder:text-gray-400"
-            />
-          </div>
-          <button
-            className="px-5 py-3 rounded-xl text-sm shadow-md flex-shrink-0 font-medium hover:opacity-90 transition-opacity"
-            style={{ backgroundColor: "#F59E0B", color: "#1F2937" }}
-          >
-            {t("search")}
-          </button>
-        </div>
-
-        {/* Service badges — quick access to the Phase-1 services */}
-        <div className="flex flex-wrap items-center justify-start gap-2">
-          {homeServices.slice(0, 5).map((s) => (
+        {/* One tap-anywhere field. The separate "Search" button and the row of
+            service pills are gone — the pills repeated the Quick Actions grid
+            sitting directly below the hero. */}
+        <div className="flex items-center gap-2.5 bg-white rounded-2xl px-4 py-3.5 shadow-lg">
+          <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
+          <input
+            type="text"
+            placeholder={t("searchPlaceholder")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 min-w-0 bg-transparent outline-none text-gray-700 text-sm placeholder:text-gray-400"
+          />
+          {searchQuery && (
             <button
-              key={s.id}
-              onClick={() => s.tab && onTabChange(s.tab)}
-              className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium backdrop-blur-sm transition-colors whitespace-nowrap"
+              onClick={() => setSearchQuery("")}
+              aria-label={t("searchClear")}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
             >
-              {lang === "lo" ? s.nameLo : s.name}
+              <X className="w-4 h-4" />
             </button>
-          ))}
+          )}
         </div>
       </Hero>
 
@@ -300,80 +240,6 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
             >
               <X className="w-4 h-4" />
             </button>
-          </div>
-        )}
-
-        {/* Explore by category — image-style slider (hidden while searching) */}
-        {!searchQuery.trim() && (
-          <div className="pt-4">
-            <SectionHeader title={t("categoriesTitle")} subtitle={t("categoriesSubtitle")} />
-            <div
-              ref={categoryRef}
-              className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1 [&::-webkit-scrollbar]:hidden"
-              style={{ scrollbarWidth: "none" }}
-            >
-              {CATEGORY_SLIDES.map((slide) => {
-                const cat = CATEGORIES.find((c) => c.id === slide.id);
-                if (!cat) return null;
-                return (
-                  <a
-                    key={slide.id}
-                    href={tabHref("service")}
-                    className="group relative flex-shrink-0 w-[72%] sm:w-[46%] lg:w-[calc((100%-3rem)/4)] h-[360px] rounded-3xl overflow-hidden snap-start text-left cursor-pointer block"
-                  >
-                    {/* color gradient fallback */}
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: `linear-gradient(155deg, ${cat.color} 0%, #17235c 100%)` }}
-                    />
-                    {/* photo */}
-                    <img
-                      src={slide.img}
-                      alt=""
-                      aria-hidden
-                      loading="lazy"
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    {/* legibility scrim — same blue wash as the hero overlay */}
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: "linear-gradient(to top, rgba(18,31,80,0.82) 0%, rgba(18,31,80,0.62) 55%, rgba(18,31,80,0.45) 100%)" }}
-                    />
-                    {/* content */}
-                    <div className="absolute inset-x-0 bottom-0 p-6">
-                      <h3 className="text-white text-xl font-semibold leading-tight">
-                        {lang === "lo" ? cat.labelLo : cat.label}
-                      </h3>
-                      <p className="text-white/80 text-sm mt-2 leading-relaxed">
-                        {slide[lang]}
-                      </p>
-                      <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold px-3.5 py-2 rounded-full bg-white text-gray-900">
-                        {t("seeService")}
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-            <div className="flex items-center justify-center gap-3 mt-6">
-              <button
-                onClick={() => slideBy(categoryRef, -1)}
-                aria-label="Previous"
-                className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors hover:bg-blue-50"
-                style={{ borderColor: "#344EAD", color: "#344EAD" }}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => slideBy(categoryRef, 1)}
-                aria-label="Next"
-                className="w-10 h-10 rounded-full border flex items-center justify-center text-white transition-opacity hover:opacity-90"
-                style={{ backgroundColor: "#344EAD", borderColor: "#344EAD" }}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
           </div>
         )}
 
@@ -464,126 +330,76 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
           )}
         </div>
 
-        {/* Marketing sections — hidden while searching */}
+        {/* Explore by category — image-style slider (hidden while searching) */}
         {!searchQuery.trim() && (
           <div className="pt-4">
-            {/* Quantitative highlights — full-bleed band */}
+            <SectionHeader title={t("categoriesTitle")} subtitle={t("categoriesSubtitle")} />
             <div
-              className="relative left-1/2 -translate-x-1/2 w-screen overflow-hidden px-6 py-9 lg:px-10 text-white"
-              style={{ background: "linear-gradient(135deg, #344EAD 0%, #1a2d7a 100%)" }}
+              ref={categoryRef}
+              className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1 [&::-webkit-scrollbar]:hidden"
+              style={{ scrollbarWidth: "none" }}
             >
-              {/* decorative glows */}
-              <div
-                className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full"
-                style={{ background: "radial-gradient(circle, rgba(245,158,11,0.28) 0%, transparent 70%)" }}
-              />
-              <div
-                className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full"
-                style={{ background: "radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%)" }}
-              />
-              {/* Lao flag — decorative accent, right side */}
-              <img
-                src={laoFlag}
-                alt=""
-                aria-hidden
-                className="pointer-events-none absolute -right-6 top-1/2 -translate-y-1/2 h-[115%] lg:h-[165%] w-auto object-contain opacity-[0.14] lg:opacity-25"
-              />
-              <div className="relative max-w-screen-xl mx-auto">
-                <p className="text-center text-white/75 text-xs font-medium tracking-[0.15em] uppercase mb-7">
-                  {t("statsTitle")}
-                </p>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-7">
-                  {STATS.map((s, i) => (
+              {CATEGORY_SLIDES.map((slide) => {
+                const cat = CATEGORIES.find((c) => c.id === slide.id);
+                if (!cat) return null;
+                return (
+                  <a
+                    key={slide.id}
+                    href={tabHref("service")}
+                    className="group relative flex-shrink-0 w-[72%] sm:w-[46%] lg:w-[calc((100%-3rem)/4)] h-[360px] rounded-3xl overflow-hidden snap-start text-left cursor-pointer block"
+                  >
+                    {/* color gradient fallback */}
                     <div
-                      key={s.label.en}
-                      className={`text-center ${i > 0 ? "lg:border-l lg:border-white/15" : ""}`}
-                    >
-                      <p className="text-3xl lg:text-[2.5rem] font-bold leading-none tracking-tight">
-                        {s.value}
+                      className="absolute inset-0"
+                      style={{ background: `linear-gradient(155deg, ${cat.color} 0%, #17235c 100%)` }}
+                    />
+                    {/* photo */}
+                    <img
+                      src={slide.img}
+                      alt=""
+                      aria-hidden
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    {/* legibility scrim — same blue wash as the hero overlay */}
+                    <div
+                      className="absolute inset-0"
+                      style={{ background: "linear-gradient(to top, rgba(18,31,80,0.82) 0%, rgba(18,31,80,0.62) 55%, rgba(18,31,80,0.45) 100%)" }}
+                    />
+                    {/* content */}
+                    <div className="absolute inset-x-0 bottom-0 p-6">
+                      <h3 className="text-white text-xl font-semibold leading-tight">
+                        {lang === "lo" ? cat.labelLo : cat.label}
+                      </h3>
+                      <p className="text-white/80 text-sm mt-2 leading-relaxed">
+                        {slide[lang]}
                       </p>
-                      <p className="text-white/75 text-xs mt-2.5 leading-snug px-2">
-                        {s.label[lang]}
-                      </p>
+                      <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold px-3.5 py-2 rounded-full bg-white text-gray-900">
+                        {t("seeService")}
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </a>
+                );
+              })}
             </div>
-
-            {/* Services for Everyone — full-bleed aurora background + featured slider */}
-            <div className="relative left-1/2 -translate-x-1/2 w-screen overflow-hidden bg-white py-12 lg:py-16">
-              {/* aurora glows — brand blue + amber */}
-              <div className="pointer-events-none absolute inset-0">
-                <div
-                  className="absolute -top-10 left-[18%] w-80 h-80 rounded-full blur-3xl"
-                  style={{ background: "rgba(96,165,250,0.32)" }}
-                />
-                <div
-                  className="absolute -top-6 right-[18%] w-80 h-80 rounded-full blur-3xl"
-                  style={{ background: "rgba(245,158,11,0.22)" }}
-                />
-                <div
-                  className="absolute bottom-0 left-[35%] w-[28rem] h-72 rounded-full blur-3xl"
-                  style={{ background: "rgba(52,78,173,0.16)" }}
-                />
-              </div>
-
-              <div className="relative max-w-screen-xl mx-auto">
-                <SectionHeader title={t("everyoneTitle")} subtitle={t("everyoneSubtitle")} />
-
-                <div className="px-4 lg:px-8">
-                <div
-                  ref={everyoneRef}
-                  className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [&::-webkit-scrollbar]:hidden"
-                  style={{ scrollbarWidth: "none" }}
-                >
-                  {EVERYONE_SERVICES.map((item) => {
-                    const svc = SERVICES.find((s) => s.id === item.id);
-                    if (!svc) return null;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => svc.tab && onTabChange(svc.tab)}
-                        className="flex-shrink-0 w-[80%] sm:w-[46%] lg:w-[300px] snap-start bg-white rounded-2xl p-5 border border-gray-100 shadow-sm text-left flex flex-col"
-                      >
-                        <h3 className="text-gray-900 font-semibold text-lg leading-snug">
-                          {lang === "lo" ? svc.nameLo : svc.name}
-                        </h3>
-                        <p className="text-gray-500 text-sm mt-2.5 leading-relaxed flex-1">
-                          {item[lang]}
-                        </p>
-                        <span
-                          className="mt-5 self-start text-xs font-medium px-3 py-1.5 rounded-full leading-snug"
-                          style={{ backgroundColor: "#EAF1FF", color: "#344EAD" }}
-                        >
-                          {item.dept[lang]}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                </div>
-
-                {/* slider controls */}
-                <div className="flex items-center justify-center gap-3 mt-7">
-                  <button
-                    onClick={() => slideBy(everyoneRef, -1)}
-                    aria-label="Previous"
-                    className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors hover:bg-blue-50"
-                    style={{ borderColor: "#344EAD", color: "#344EAD" }}
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => slideBy(everyoneRef, 1)}
-                    aria-label="Next"
-                    className="w-10 h-10 rounded-full border flex items-center justify-center text-white transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: "#344EAD", borderColor: "#344EAD" }}
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+            <div className="flex items-center justify-center gap-3 mt-6">
+              <button
+                onClick={() => slideBy(categoryRef, -1)}
+                aria-label="Previous"
+                className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors hover:bg-blue-50"
+                style={{ borderColor: "#344EAD", color: "#344EAD" }}
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => slideBy(categoryRef, 1)}
+                aria-label="Next"
+                className="w-10 h-10 rounded-full border flex items-center justify-center text-white transition-opacity hover:opacity-90"
+                style={{ backgroundColor: "#344EAD", borderColor: "#344EAD" }}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
             </div>
           </div>
         )}
@@ -677,53 +493,6 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
             </a>
           </div>
         </div>
-
-        {/* CTA band — full-bleed, only for guests */}
-        {!isAuthenticated && (
-          <div
-            className="relative left-1/2 -translate-x-1/2 w-screen overflow-hidden"
-            style={{ background: "linear-gradient(135deg, #344EAD 0%, #1a2d7a 100%)" }}
-          >
-            {/* photo backdrop */}
-            <img
-              src={bgCta}
-              alt=""
-              aria-hidden
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            {/* blue overlay — translucent take on the brand gradient */}
-            <div
-              className="absolute inset-0"
-              style={{ background: "linear-gradient(135deg, rgba(52,78,173,0.78) 0%, rgba(26,45,122,0.86) 100%)" }}
-            />
-            {/* decorative glows */}
-            <div
-              className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full"
-              style={{ background: "radial-gradient(circle, rgba(245,158,11,0.28) 0%, transparent 70%)" }}
-            />
-            <div
-              className="pointer-events-none absolute -bottom-20 -left-16 w-72 h-72 rounded-full"
-              style={{ background: "radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%)" }}
-            />
-            <div className="relative max-w-screen-xl mx-auto px-6 lg:px-10 py-12 lg:py-16 text-center text-white">
-              <h2 className="font-bold text-2xl lg:text-3xl leading-tight max-w-2xl mx-auto">
-                {t("ctaTitle")}
-              </h2>
-              <p className="text-white text-sm lg:text-base mt-3 max-w-xl mx-auto leading-relaxed">
-                {t("ctaDesc")}
-              </p>
-              <button
-                onClick={() => onTabChange("account")}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm shadow-lg hover:opacity-90 transition-opacity"
-                style={{ backgroundColor: "#F59E0B", color: "#1F2937" }}
-              >
-                {t("ctaButton")}
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* FAQ */}
         <div>

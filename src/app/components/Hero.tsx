@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { ShieldCheck, BadgeCheck, QrCode, X, Eye, EyeOff } from "lucide-react";
-import heroBg from "../../imports/hero.png";
-import mohaLogo from "../../imports/moha.png";
-import mopsLogo from "../../imports/mops.png";
+// 1600px JPEG of the original 3840x1965 PNG (9.7 MB → 445 KB). It sits behind an
+// ~80% navy scrim, so the recompression is not visible.
+import heroBg from "../../imports/hero-bg.jpg";
+// 160px copies of the ministry marks — the originals are 2160x2160 PNGs (~3.5 MB
+// each), far past what a 28px logo needs.
+import mohaLogo from "../../imports/moha-sm.png";
+import mopsLogo from "../../imports/mops-sm.png";
 import citizenPhoto from "../../imports/user-photo.png";
 import idCardBg from "../../imports/bg-id.jpg";
 import { DialogShell } from "./DialogShell";
@@ -44,16 +48,17 @@ export function Hero({
   const t = useT("hero");
 
   return (
+    // Photo backdrop + navy scrim, as before — but the content on top is now a
+    // single phone-width column instead of a two-column marketing banner.
     <div className="relative w-full overflow-hidden">
-      {/* Background */}
       <img
         src={heroBg}
         alt=""
         aria-hidden
         className="absolute inset-0 w-full h-full object-cover"
       />
-      {/* Dark gradient overlay for legibility */}
       <div
+        aria-hidden
         className="absolute inset-0"
         style={{
           background:
@@ -61,61 +66,51 @@ export function Hero({
         }}
       />
 
-      {/* Content */}
-      <div className="relative z-10 px-6 lg:px-10 py-8 lg:py-10">
-        <div className="max-w-screen-xl mx-auto flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-12">
-          {/* Left: brand + message + search */}
-          <div className="flex-1 min-w-0 flex flex-col items-center lg:items-start text-center lg:text-left">
-            <div className="flex items-center justify-center gap-6 mb-4">
-              <img
-                src={mohaLogo}
-                alt="Ministry of Home Affairs"
-                className="h-16 sm:h-20 w-auto object-contain"
-              />
-              <img
-                src={mopsLogo}
-                alt="Ministry of Public Security"
-                className="h-16 sm:h-20 w-auto object-contain"
-              />
-            </div>
-            <span
-              className="inline-block text-xs px-3 py-1 rounded-full mb-3 font-medium border border-white/30"
-              style={{
-                backgroundColor: "rgba(244,163,0,0.25)",
-                color: "#FEF3C7",
-              }}>
-              {t("tag")}
-            </span>
-            <div className="flex items-center gap-2 mb-2">
-              <p className="text-white/85 text-sm">
-                {name ? `${greeting},` : greeting}
-              </p>
-              {name && (
-                <p className="text-white text-sm font-semibold">{name}</p>
-              )}
-            </div>
-            <h2
-              className="text-white max-w-lg leading-snug font-semibold"
-              style={{ fontSize: "1.9rem" }}>
-              {t("title")}
-            </h2>
-            <p className="text-white/90 text-sm mt-2 max-w-md leading-relaxed">
-              {t("subtitle")}
+      <div className="relative z-10 w-full max-w-md mx-auto px-5 pt-5 pb-6">
+        {/* Greeting + the two issuing ministries */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p
+              className={
+                name
+                  ? "text-white/75 text-sm leading-tight"
+                  : "text-white text-xl font-semibold leading-tight"
+              }
+            >
+              {greeting}
             </p>
-
-            {/* search + service badges */}
-            <div className="w-full max-w-2xl mt-6 space-y-3">{children}</div>
+            {name && (
+              <p className="text-white text-2xl font-bold leading-tight truncate mt-0.5">
+                {name}
+              </p>
+            )}
           </div>
-
-          {/* Right: Digital ID quick-card */}
-          <div className="w-full lg:w-[440px] flex justify-center lg:justify-end flex-shrink-0">
-            <LaoIdCard
-              authenticated={Boolean(authenticated)}
-              name={name}
-              onSignIn={onSignIn}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            <img
+              src={mohaLogo}
+              alt="Ministry of Home Affairs"
+              className="h-7 w-7 object-contain"
+            />
+            <span aria-hidden className="w-px h-5 bg-white/25" />
+            <img
+              src={mopsLogo}
+              alt="Ministry of Public Security"
+              className="h-7 w-7 object-contain"
             />
           </div>
         </div>
+
+        {/* The card is the point of this screen — full width, directly reachable. */}
+        <div className="mt-4">
+          <LaoIdCard
+            authenticated={Boolean(authenticated)}
+            name={name}
+            onSignIn={onSignIn}
+          />
+        </div>
+
+        {/* Search */}
+        <div className="mt-4">{children}</div>
       </div>
     </div>
   );
@@ -147,9 +142,11 @@ function LaoIdCard({
   const initial = displayName.trim().charAt(0).toUpperCase();
 
   return (
-    <div className="w-full max-w-[440px]">
-      {/* ID card */}
-      <div className="relative rounded-3xl p-6 shadow-2xl overflow-hidden bg-white border border-white/70">
+    <div className="w-full">
+      {/* ID card — 16:9, the proportions of a real card. Everything inside is
+          sized off the fixed height: header strip on top, then one body row of
+          photo | identity | QR, then the nationality line. */}
+      <div className="relative aspect-[16/9] rounded-3xl p-4 shadow-2xl overflow-hidden bg-white border border-white/70 flex flex-col">
         {/* security-pattern background — stretched to fill the card while keeping the ornate border; light scrim for legibility */}
         <img
           src={idCardBg}
@@ -160,89 +157,92 @@ function LaoIdCard({
         <div className="pointer-events-none absolute inset-0 bg-white/35" />
 
         {/* header */}
-        <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="relative flex items-center justify-between gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
               style={{ backgroundColor: "#344EAD" }}>
-              <ShieldCheck className="w-5 h-5 text-white" />
+              <ShieldCheck className="w-4 h-4 text-white" />
             </div>
-            <div className="leading-none">
-              <p className="text-gray-900 text-sm font-bold">
+            <div className="leading-none min-w-0">
+              <p className="text-gray-900 text-sm font-bold truncate">
                 {t("idCardBrand")}
               </p>
-              <p className="text-gray-400 text-[11px] mt-1">{t("idCardSub")}</p>
+              <p className="text-gray-500 text-[10px] mt-0.5 truncate">
+                {t("idCardSub")}
+              </p>
             </div>
           </div>
           {/* verified badge */}
-          <span className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <BadgeCheck className="w-3.5 h-3.5" /> {t("idVerified")}
+          <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+            <BadgeCheck className="w-3 h-3" /> {t("idVerified")}
           </span>
         </div>
 
-        {/* identity */}
-        <div className="relative flex items-center gap-4 mt-5">
+        {/* Portrait strip | identity | QR — the photo spans the full body height
+            so the left edge reads as a card photo, not a floating thumbnail. */}
+        <div className="relative flex-1 min-h-0 flex items-stretch gap-2.5 mt-2">
           {authenticated ? (
             <img
               src={citizenPhoto}
               alt={displayName}
-              className="w-20 h-24 rounded-xl object-cover flex-shrink-0 border border-gray-200"
+              className="h-full w-auto aspect-[3/4] rounded-lg object-cover flex-shrink-0 border border-gray-200"
             />
           ) : (
             <div
-              className="w-20 h-24 rounded-xl flex items-center justify-center text-white text-3xl font-bold flex-shrink-0"
+              className="h-full w-auto aspect-[3/4] rounded-lg flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
               style={{
                 background: "linear-gradient(135deg, #6366F1 0%, #344EAD 100%)",
               }}>
               {initial}
             </div>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-gray-400 text-[11px] uppercase tracking-wide">
+
+          <div className="min-w-0 flex-1 flex flex-col justify-center">
+            <p className="text-gray-500 text-[10px] uppercase tracking-wide leading-none">
               {t("idName")}
             </p>
-            <p className="text-gray-900 font-semibold text-lg leading-tight truncate">
+            <p className="text-gray-900 font-semibold text-sm leading-tight truncate mt-1">
               {authenticated ? displayName : maskValue(displayName, " ")}
             </p>
-            <p className="text-gray-400 text-[11px] uppercase tracking-wide mt-2">
-              {t("idUin")}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <p className="text-gray-700 text-sm font-mono tracking-wider">
+
+            <div className="flex items-center gap-1.5 mt-2">
+              <span className="text-gray-500 text-[10px] uppercase tracking-wide flex-shrink-0">
+                {t("idUin")}
+              </span>
+              <p className="text-gray-700 text-[11px] font-mono tracking-wider truncate">
                 {authenticated && showUin ? uin : maskValue(uin, " -")}
               </p>
               {authenticated && (
                 <button
                   onClick={() => setShowUin((v) => !v)}
                   aria-label={showUin ? t("idHide") : t("idShow")}
-                  className="flex-shrink-0 w-6 h-6 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                  className="flex-shrink-0 w-6 h-6 rounded-md flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                   {showUin ? (
-                    <EyeOff className="w-4 h-4" />
+                    <EyeOff className="w-3.5 h-3.5" />
                   ) : (
-                    <Eye className="w-4 h-4" />
+                    <Eye className="w-3.5 h-3.5" />
                   )}
                 </button>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* footer: nationality + tappable QR */}
-        <div className="relative flex items-end justify-between mt-5">
-          <div>
-            <p className="text-gray-400 text-[11px] uppercase tracking-wide">
-              {t("idNationality")}
-            </p>
-            <p className="text-gray-800 text-sm font-medium">
-              {t("idNationalityValue")}
+            <p className="text-[10px] leading-none mt-2 truncate">
+              <span className="text-gray-500 uppercase tracking-wide">
+                {t("idNationality")}
+              </span>{" "}
+              <span className="font-semibold text-gray-800">
+                {t("idNationalityValue")}
+              </span>
             </p>
           </div>
+
           <button
             onClick={() => setShowQr(true)}
             aria-label={t("idTapVerify")}
-            className="w-16 h-16 rounded-xl flex items-center justify-center shadow-md hover:opacity-90 transition-opacity"
+            className="w-11 h-11 self-center rounded-xl flex items-center justify-center shadow-md hover:opacity-90 transition-opacity flex-shrink-0"
             style={{ backgroundColor: "#344EAD" }}>
-            <QrCode className="w-11 h-11 text-white" />
+            <QrCode className="w-7 h-7 text-white" />
           </button>
         </div>
       </div>

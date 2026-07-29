@@ -2,10 +2,6 @@ import { ns } from "../types";
 
 export const hero = ns({
   en: {
-    tag: "Official Government Service",
-    title: "Secure Lao government services, made simple",
-    subtitle:
-      "Complete civil registration and public services online — safe, fast, and hassle-free.",
     badgesLabel: "Popular services",
     idCardBrand: "LaoID",
     idCardSub: "Digital Identity",
@@ -24,10 +20,6 @@ export const hero = ns({
     idVerifyClose: "Close",
   },
   lo: {
-    tag: "ບໍລິການທາງການຂອງລັດຖະບານ",
-    title: "ບໍລິການລັດຖະບານລາວ ທີ່ປອດໄພ ແລະ ງ່າຍດາຍ",
-    subtitle:
-      "ດຳເນີນການທະບຽນພົນລະເມືອງ ແລະ ການບໍລິການສາທາລະນະ ອອນລາຍ — ປອດໄພ, ໄວ ແລະ ບໍ່ຫຍຸ້ງຍາກ",
     badgesLabel: "ບໍລິການຍອດນິຍົມ",
     idCardBrand: "LaoID",
     idCardSub: "ເອກະລັກດິຈິຕອນ",

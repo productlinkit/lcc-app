@@ -32,11 +32,19 @@ let failures = 0;
 
 async function auditRoute(page, name, hash, viewport) {
   await page.goto(`${BASE}/${hash}`, { waitUntil: "networkidle" });
-  // The first-run tutorial is a modal that legitimately covers the page; dismiss
-  // it so we audit the actual screen underneath. (It is audited on its own via
-  // the dialog checks in DialogShell.)
-  await page.evaluate(() => localStorage.setItem("lcc_tutorial_seen", "1"));
+  // The first-run tutorial and the onboarding splash screens legitimately cover
+  // the page; mark both as seen so we audit the actual screen underneath. (The
+  // tutorial is audited on its own via the dialog checks in DialogShell.)
+  await page.evaluate(() => {
+    localStorage.setItem("lcc_tutorial_seen", "1");
+    localStorage.setItem("lcc_onboarding_seen", "1");
+  });
   await page.reload({ waitUntil: "networkidle" });
+  // The boot splash still runs on every load — wait for it to finish so axe
+  // scans the route rather than the splash.
+  await page
+    .waitForSelector("[data-boot-splash]", { state: "detached", timeout: 15000 })
+    .catch(() => {});
   await page.waitForTimeout(250);
 
   const label = `${name} @${viewport.name}`;
