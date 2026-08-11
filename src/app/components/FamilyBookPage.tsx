@@ -12,7 +12,7 @@ import {
   BookX,
 } from "lucide-react";
 import { useT, useLang } from "../i18n";
-import { formatLak } from "../serviceConfig";
+import { formatLak, useServiceConfig } from "../serviceConfig";
 import { me } from "../api/endpoints";
 import { useQuery, useMutation } from "../api/hooks";
 import { useSession } from "../api/session";
@@ -185,6 +185,10 @@ export function FamilyBookPage({ onBack }: FamilyBookPageProps) {
   const { isAuthenticated } = useSession();
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState<ApplicationRow | null>(null);
+
+  // What a copy actually costs, from /services via the cached catalogue.
+  const { config: familyBookService } = useServiceConfig("family-book");
+  const copyFee = familyBookService.fee ?? 0;
 
   const say = (key: Copy) => COPY[key][lang] ?? COPY[key].en;
 
@@ -524,7 +528,10 @@ export function FamilyBookPage({ onBack }: FamilyBookPageProps) {
               [t("address"), addressLine],
               [t("dateOfIssue"), book.issued_at || book.registered_at || "—"],
               [t("peopleLabel"), t("peopleSummary", { total, men, women })],
-              [t("fee"), formatLak(0, lang)],
+              // Free was hardcoded here. The backend charges a copy request
+              // from the catalogue's fee for the family-book service, so a
+              // non-zero fee would have surprised the citizen after submitting.
+              [t("fee"), formatLak(copyFee, lang)],
             ].map(([label, value]) => (
               <div key={label} className="flex items-start justify-between gap-3">
                 <span className="text-sm text-gray-500 flex-shrink-0">{label}</span>

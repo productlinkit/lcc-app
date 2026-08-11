@@ -223,7 +223,13 @@ export function LaoIdCard({
         {/* Portrait strip | identity | QR — the photo spans the full body height
             so the left edge reads as a card photo, not a floating thumbnail. */}
         <div className="relative flex-1 min-h-0 flex items-stretch gap-2.5 mt-2">
-          {authenticated ? (
+          {/*
+           * The stock portrait belongs to the specimen card only. A signed-in
+           * citizen whose registry record carries no photo gets their initial
+           * instead — someone else's face does not become a placeholder just
+           * because it is standing in.
+           */}
+          {authenticated && (photoUrl || !issuedUin) ? (
             <img
               src={photoUrl || citizenPhoto}
               alt={displayName}

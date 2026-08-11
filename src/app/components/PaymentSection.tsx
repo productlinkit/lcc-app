@@ -9,6 +9,7 @@ import {
   AlertCircle,
   RefreshCw,
   Plus,
+  Info,
 } from "lucide-react";
 import { formatLak } from "../serviceConfig";
 import { useT, useLang } from "../i18n";
@@ -21,6 +22,17 @@ import {
   type PaymentMethod as ApiPaymentMethod,
   type PaymentResult,
 } from "../api/types";
+
+/*
+ * One line the shared payment dictionary does not carry, because it only exists
+ * now that the draft step stops inventing transfer details.
+ */
+const COPY = {
+  bankDetailsAfterSubmit: {
+    en: "The account to pay into and the reference to quote are issued once you submit this request.",
+    lo: "ເລກບັນຊີທີ່ຕ້ອງໂອນ ແລະ ເລກອ້າງອີງ ຈະອອກໃຫ້ຫຼັງຈາກທ່ານສົ່ງຄຳຮ້ອງນີ້ແລ້ວ.",
+  },
+} as const;
 
 /*
  * What /applications/{id}/pay really answers with. The flat fields are the
@@ -188,11 +200,18 @@ export function PaymentSection({
   const patch = onChange ?? ((p: Partial<PaymentState>) => setDraft((s) => ({ ...s, ...p })));
 
   const live = Boolean(applicationId);
-  const methods = useQuery((signal) => payments.methods(signal), [], { enabled: live });
+  // /payment-methods is public, so the draft step can name the real rails and
+  // their real conditions instead of describing invented ones.
+  const methods = useQuery((signal) => payments.methods(signal), []);
   const [picked, setPicked] = useState<string>("");
   const charge = useMutation((code: string) => applications.pay(applicationId as string, { method_code: code }));
 
+  const c = (key: keyof typeof COPY) => COPY[key][lang === "lo" ? "lo" : "en"];
+
   const enabled = (methods.data ?? []).filter((m) => m.enabled);
+  // Whatever the catalogue says about paying by transfer — conditions and
+  // cut-off times differ per rail, and only the API knows them.
+  const bankRailNote = enabled.find((m) => m.kind === "bank")?.note ?? "";
   const methodCode = picked || enabled[0]?.code || "";
   const chosen = enabled.find((m) => m.code === methodCode);
   const insufficient = charge.error?.code === "INSUFFICIENT_FUNDS";
@@ -529,17 +548,31 @@ export function PaymentSection({
             <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-3">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{t("transferDetails")}</p>
               {[
-                { label: t("payTo"), value: "Lao Citizen Center" },
                 { label: t("bank"), value: state.bankName },
-                { label: t("accountNo"), value: "010-12-00-8800391-001" },
                 { label: t("amount"), value: formatLak(amount, lang) },
-                { label: t("reference"), value: reference ?? "—" },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-500 flex-shrink-0">{row.label}</span>
                   <span className="text-sm font-semibold text-gray-800 text-right truncate">{row.value}</span>
                 </div>
               ))}
+              {/*
+               * The payee account and the reference to quote are issued by
+               * /applications/{id}/pay, which cannot run until the case exists.
+               * Printing a stand-in here would be sending a citizen's money to
+               * an account nobody holds, so the step says when the real details
+               * arrive instead of inventing them.
+               */}
+              <p className="text-xs text-gray-500 leading-relaxed pt-1 border-t border-gray-100">
+                {c("bankDetailsAfterSubmit")}
+              </p>
+            </div>
+          )}
+          {/* The rail's own conditions, as the catalogue publishes them. */}
+          {bankRailNote && (
+            <div className="flex items-start gap-2 text-xs text-gray-500">
+              <Info className="w-3 h-3 flex-shrink-0 mt-0.5" />
+              {bankRailNote}
             </div>
           )}
           <div className="flex items-start gap-2 text-xs text-gray-400">

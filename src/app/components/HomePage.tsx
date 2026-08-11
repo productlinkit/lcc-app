@@ -82,6 +82,14 @@ const COPY = {
     en: "There are no announcements right now.",
     lo: "ຍັງບໍ່ມີແຈ້ງການໃນຕອນນີ້.",
   },
+  faqError: {
+    en: "We could not load the questions.",
+    lo: "ພວກເຮົາບໍ່ສາມາດໂຫຼດຄຳຖາມໄດ້.",
+  },
+  faqEmpty: {
+    en: "No questions have been published yet.",
+    lo: "ຍັງບໍ່ມີຄຳຖາມທີ່ເຜີຍແຜ່.",
+  },
 } as const;
 
 /** "2026-08-06" → "06 Aug 2026", in the reader's language. */
@@ -127,30 +135,6 @@ function SectionHeader({
   );
 }
 
-// FAQ — bilingual accordion content
-const FAQ_ITEMS = [
-  {
-    en: { q: "Do I need an account to use the services?", a: "You can browse all services freely. To apply, pay or track a request, sign in with your LaoID." },
-    lo: { q: "ຂ້ອຍຕ້ອງມີບັນຊີເພື່ອໃຊ້ການບໍລິການບໍ່?", a: "ທ່ານສາມາດເບິ່ງການບໍລິການທັງໝົດໄດ້ຢ່າງອິດສະຫຼະ. ເພື່ອຍື່ນຂໍ, ຊຳລະ ຫຼື ຕິດຕາມ ໃຫ້ເຂົ້າສູ່ລະບົບດ້ວຍ LaoID." },
-  },
-  {
-    en: { q: "How long does processing take?", a: "Most civil registration services are completed within a few working days. Each service shows its own estimate." },
-    lo: { q: "ການດຳເນີນການໃຊ້ເວລາດົນປານໃດ?", a: "ການບໍລິການທະບຽນພົນລະເມືອງສ່ວນຫຼາຍ ສຳເລັດພາຍໃນສອງສາມວັນລັດຖະການ. ແຕ່ລະການບໍລິການຈະສະແດງເວລາຄາດໝາຍຂອງມັນ." },
-  },
-  {
-    en: { q: "Is my personal data secure?", a: "Yes. Your information is protected with government-grade security and encryption." },
-    lo: { q: "ຂໍ້ມູນສ່ວນຕົວຂອງຂ້ອຍປອດໄພບໍ່?", a: "ແມ່ນແລ້ວ. ຂໍ້ມູນຂອງທ່ານຖືກປົກປ້ອງດ້ວຍຄວາມປອດໄພ ແລະ ການເຂົ້າລະຫັດລະດັບລັດຖະບານ." },
-  },
-  {
-    en: { q: "Can I pay service fees online?", a: "Yes. Paid services support QR, bank transfer and card payments." },
-    lo: { q: "ຂ້ອຍສາມາດຊຳລະຄ່າທຳນຽມອອນລາຍໄດ້ບໍ່?", a: "ໄດ້. ການບໍລິການທີ່ເສຍຄ່າ ຮອງຮັບການຊຳລະຜ່ານ QR, ໂອນທະນາຄານ ແລະ ບັດ." },
-  },
-  {
-    en: { q: "Which languages are supported?", a: "The platform is fully available in Lao and English." },
-    lo: { q: "ຮອງຮັບພາສາໃດແດ່?", a: "ແພລດຟອມມີໃຫ້ບໍລິການເຕັມຮູບແບບໃນພາສາລາວ ແລະ ອັງກິດ." },
-  },
-] as const;
-
 interface HomePageProps {
   onTabChange: (tab: string) => void;
   isAuthenticated?: boolean;
@@ -189,6 +173,10 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
     (signal) => content.news({ per_page: 3, featured: true }, signal),
     [],
   );
+  // The five questions the help centre publishes, rather than a second copy of
+  // them kept here — the Help page reads the same endpoint.
+  const faqQuery = useQuery((signal) => content.faqs({ per_page: 5 }, signal), []);
+  const faqItems = faqQuery.data?.data ?? [];
 
   // The catalogue is the source of truth for which services are live; the local
   // table supplies the icon and the in-app route for each of them.
@@ -750,16 +738,25 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
         <div>
           <SectionHeader title={t("faqTitle")} subtitle={t("faqSubtitle")} />
           <div className="max-w-3xl mx-auto space-y-3">
-            {FAQ_ITEMS.map((item, i) => {
+            {faqQuery.loading &&
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white rounded-2xl border border-gray-100 h-14 animate-pulse" />
+              ))}
+            {!faqQuery.loading && faqItems.length === 0 && (
+              <p className="text-center text-gray-400 text-sm py-4">
+                {faqQuery.error ? c("faqError") : c("faqEmpty")}
+              </p>
+            )}
+            {faqItems.map((item, i) => {
               const open = openFaq === i;
               return (
-                <div key={i} className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                <div key={item.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
                   <button
                     onClick={() => setOpenFaq(open ? null : i)}
                     className="w-full flex items-center justify-between gap-3 p-4 text-left"
                   >
                     <span className="text-gray-800 font-semibold text-base leading-snug">
-                      {item[lang].q}
+                      {text(item.question, lang)}
                     </span>
                     <ChevronDown
                       className={`w-5 h-5 text-gray-400 flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
@@ -767,7 +764,7 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
                   </button>
                   {open && (
                     <div className="px-4 pb-4 -mt-1 text-gray-500 text-sm leading-relaxed">
-                      {item[lang].a}
+                      {text(item.answer, lang)}
                     </div>
                   )}
                 </div>
@@ -966,7 +963,11 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
             {/* List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               {CATEGORIES.map((cat) => {
-                const items = SERVICES.filter((s) => s.category === cat.id);
+                // decorate() carries the catalogue's own names over the local
+                // table; without it every tile in this picker kept the seeded
+                // wording while the same service read correctly on the grid
+                // behind it.
+                const items = SERVICES.filter((s) => s.category === cat.id).map(decorate);
                 if (items.length === 0) return null;
                 return (
                   <div key={cat.id}>

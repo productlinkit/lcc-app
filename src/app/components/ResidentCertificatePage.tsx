@@ -29,7 +29,7 @@ import {
   stepOfFirstError,
 } from "./formValidation";
 import { ApiError } from "../api/client";
-import { applications, catalog, payments } from "../api/endpoints";
+import { applications, catalog, me, payments } from "../api/endpoints";
 import { useMutation, useQuery } from "../api/hooks";
 import { text, type ApplicationDetail, type Bilingual } from "../api/types";
 import { formatLak } from "../serviceConfig";
@@ -145,10 +145,19 @@ const TXT = {
   fee: { en: "Fee", lo: "ຄ່າທຳນຽມ" } as Bilingual,
 };
 
-// Details read from the uploaded ID by the eID / OCR step.
-const DETECTED = { citizenName: "Somchai Vongkhamphanh", age: "34", nationality: "lao" };
-
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** Whole years between a date of birth and today. */
+function ageFrom(dateOfBirth: string | undefined): string {
+  if (!dateOfBirth) return "";
+  const born = new Date(dateOfBirth);
+  if (Number.isNaN(born.getTime())) return "";
+  const now = new Date();
+  let years = now.getFullYear() - born.getFullYear();
+  const monthDelta = now.getMonth() - born.getMonth();
+  if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < born.getDate())) years--;
+  return years >= 0 && years < 150 ? String(years) : "";
+}
 
 /* ─── Field components ─── */
 
@@ -374,17 +383,35 @@ export function ResidentCertificatePage({ onBack }: ResidentCertificatePageProps
     setServerErrors((prev) => (path in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== path)) : prev));
   };
 
-  /* ── Front-ID upload triggers detection of the applicant's details ── */
-  const handleFrontId = (f: UploadedFile | null) => {
+  /*
+   * Uploading the front of the ID fills the applicant block.
+   *
+   * There is no OCR endpoint: the values come from the citizen's own registry
+   * record (/me/digital-id), which is the same record the card they just
+   * photographed was printed from. The file itself still goes to the backend as
+   * the `applicant.id_front` attachment — it is evidence, not the data source.
+   * If the record cannot be read the fields stay empty for the citizen to type,
+   * rather than being filled with something that is not theirs.
+   */
+  const handleFrontId = async (f: UploadedFile | null) => {
     if (f) {
       setForm((prev) => ({ ...prev, frontId: f }));
       setDetecting(true);
       setDetected(false);
-      setTimeout(() => {
-        setForm((prev) => ({ ...prev, ...DETECTED }));
-        setDetecting(false);
+      try {
+        const card = await me.digitalID();
+        setForm((prev) => ({
+          ...prev,
+          citizenName: text(card.name, lang) || prev.citizenName,
+          age: ageFrom(card.date_of_birth) || prev.age,
+          nationality: (card.nationality || prev.nationality).toLowerCase(),
+        }));
         setDetected(true);
-      }, 1800);
+      } catch {
+        setDetected(false);
+      } finally {
+        setDetecting(false);
+      }
     } else {
       setDetecting(false);
       setDetected(false);

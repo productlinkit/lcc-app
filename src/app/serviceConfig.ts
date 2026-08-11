@@ -85,10 +85,11 @@ export const SERVICE_CONFIG: Record<string, ServiceConfig> = {
     ],
   },
   marriage: {
-    // Conditional fee — the real total is computed in MarriageCertificatePage
-    // from the couple's nationality + whether a betrothal record is created
-    // (see MARRIAGE_FEES). Cards show the range: 100,000 (Lao+Lao, linked
-    // betrothal) up to 250,000 (foreign spouse + new betrothal record).
+    // Conditional fee — MarriageCertificatePage asks the API for the real
+    // total (POST /services/marriage/quote) once it knows the couple's
+    // nationality and whether a betrothal record is being created. Cards show
+    // the published range: 100,000 (Lao+Lao, linked betrothal) up to 250,000
+    // (foreign spouse + new betrothal record).
     fee: 100000,
     feeMax: 250000,
     processingTime: { en: "≤ 3 working days", lo: "ບໍ່ເກີນ 3 ວັນລັດຖະການ" },
@@ -118,20 +119,6 @@ export const SERVICE_CONFIG: Record<string, ServiceConfig> = {
     ],
   },
 };
-
-/*
- * Marriage fee schedule (LAK) — official MoHA rate card. The marriage total is
- * conditional on the couple, which /services does not break down (it only
- * publishes the 100,000–250,000 range), so this stays a local constant.
- *   • Betrothal (Proposal) Record ............ 100,000  (only when creating one)
- *   • Registration, Lao national + Lao national 100,000
- *   • Registration, Lao national + foreigner .. 150,000  (resident/alien or from abroad)
- */
-export const MARRIAGE_FEES = {
-  betrothalRecord: 100000,
-  registrationLaoLao: 100000,
-  registrationForeign: 150000,
-} as const;
 
 export const DEFAULT_SERVICE_CONFIG: ServiceConfig = {
   fee: null,

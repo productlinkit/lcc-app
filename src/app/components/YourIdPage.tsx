@@ -17,8 +17,24 @@ import { useQuery } from "../api/hooks";
 import { useSession } from "../api/session";
 import { text, type Lang } from "../api/types";
 
-const PROFILE_PHOTO =
-  "https://images.unsplash.com/photo-1600896997793-b8ed3459a17f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzb3V0aGVhc3QlMjBhc2lhbiUyMHByb2Zlc3Npb25hbCUyMG1hbiUyMGhlYWRzaG90fGVufDF8fHx8MTc3NjY3MDIyMHww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral";
+/*
+ * A card with no photo on file shows the holder's initial, not a portrait.
+ * The previous fallback was a stock headshot of someone else, which does not
+ * become a placeholder just because it loaded second — it stays on the citizen's
+ * identity card for as long as the registry has no photo of them.
+ */
+function PhotoPlaceholder({ name }: { name: string }) {
+  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  return (
+    <div
+      className="w-full h-full flex items-center justify-center text-white text-3xl font-bold"
+      style={{ background: "linear-gradient(135deg, #6366F1 0%, #344EAD 100%)" }}
+      aria-hidden
+    >
+      {initial}
+    </div>
+  );
+}
 
 /* Labels this screen needs that the shared dictionary does not carry — the
  * dictionary's issuer/issue-date strings have the demo values baked into them,
@@ -219,11 +235,15 @@ export function YourIdPage() {
                 {/* Photo */}
                 <div className="flex-shrink-0">
                   <div className="w-20 h-24 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
-                    <img
-                      src={card.photo_url || PROFILE_PHOTO}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
+                    {card.photo_url ? (
+                      <img
+                        src={card.photo_url}
+                        alt={fullName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <PhotoPlaceholder name={fullName} />
+                    )}
                   </div>
                   {card.status === "valid" && (
                     <div className="mt-2 flex justify-center">

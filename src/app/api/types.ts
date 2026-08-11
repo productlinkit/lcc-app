@@ -356,7 +356,12 @@ export interface CitizenDocument {
 
 export interface DocumentDetail extends CitizenDocument {
   holder_name?: string;
-  fields?: Array<{ label: Bilingual; value: string }>;
+  /*
+   * The printable lines of the document. `label` is a plain string, already in
+   * the language the record was filed in — CitizenDocumentFieldDTO is
+   * { key, label, value }, not a bilingual pair like the rest of the payload.
+   */
+  fields?: Array<{ key?: string; label: string; value: string }>;
   certificate_id?: string;
   verify_url?: string;
   qr_payload?: string;

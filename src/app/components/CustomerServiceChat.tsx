@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { X, Send, MessageCircle, Bot, User, Phone, Mail, ChevronDown, LogIn, CheckCheck, Star } from "lucide-react";
 import { useLang, useT } from "../i18n";
 import type { Lang } from "../i18n";
-import { me } from "../api/endpoints";
+import { content, me } from "../api/endpoints";
 import { useMutation, useQuery } from "../api/hooks";
 import type { ChatMessage } from "../api/types";
 import { navigateTo } from "../routes";
@@ -42,6 +42,15 @@ export function CustomerServiceChat() {
   const live = open && !minimized && isAuthenticated;
 
   /* ── Data ───────────────────────────────────────────────────────────── */
+
+  // Public, and only worth fetching once the panel is on screen.
+  const channels = useQuery((signal) => content.supportChannels(signal), [open], {
+    enabled: open,
+  });
+  const channelValue = (kind: string) =>
+    (channels.data ?? []).find((ch) => ch.kind === kind)?.value ?? "";
+  const supportPhone = channelValue("phone") || channelValue("hotline");
+  const supportEmail = channelValue("email");
 
   const threads = useQuery((signal) => me.chatThreads(signal), [tick, isAuthenticated], {
     enabled: isAuthenticated,
@@ -220,22 +229,33 @@ export function CustomerServiceChat() {
                   <CheckCheck className="w-4 h-4 text-white" />
                 </button>
               )}
-              <a
-                href="tel:+85621123456"
-                aria-label={t("callUs")}
-                title={t("callUs")}
-                className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition-all"
-              >
-                <Phone className="w-4 h-4 text-white" />
-              </a>
-              <a
-                href="mailto:support@laocitizen.gov.la"
-                aria-label={t("emailUs")}
-                title={t("emailUs")}
-                className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition-all"
-              >
-                <Mail className="w-4 h-4 text-white" />
-              </a>
+              {/*
+               * The hotline and the support address come from /help/channels —
+               * the same source the Help centre renders. They were literals
+               * here, so a changed number would have kept dialling the old one
+               * from this widget. Each shortcut is hidden until its channel is
+               * actually published.
+               */}
+              {supportPhone && (
+                <a
+                  href={`tel:${supportPhone.replace(/\s/g, "")}`}
+                  aria-label={t("callUs")}
+                  title={`${t("callUs")} · ${supportPhone}`}
+                  className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition-all"
+                >
+                  <Phone className="w-4 h-4 text-white" />
+                </a>
+              )}
+              {supportEmail && (
+                <a
+                  href={`mailto:${supportEmail}`}
+                  aria-label={t("emailUs")}
+                  title={`${t("emailUs")} · ${supportEmail}`}
+                  className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition-all"
+                >
+                  <Mail className="w-4 h-4 text-white" />
+                </a>
+              )}
               <button
                 onClick={() => setMinimized((m) => !m)}
                 aria-label={t("minimize")}

@@ -28,6 +28,7 @@ import { generateDocumentPdf } from "../lib/document";
 import { formatLak } from "../serviceConfig";
 import { useQuery } from "../api/hooks";
 import { applications, me } from "../api/endpoints";
+import { PIPELINE as pipelineOrder } from "../statusCatalogue";
 import { text, type CaseStatus, type Lang, type PaymentState } from "../api/types";
 
 /*
@@ -38,8 +39,12 @@ import { text, type CaseStatus, type Lang, type PaymentState } from "../api/type
 
 export type StatusBucket = "approved" | "rejected" | "pending";
 
-/** The stages a citizen sees a case move through, in order. */
-export const PIPELINE: CaseStatus[] = ["submitted", "certified", "under-review", "registered", "issued"];
+/*
+ * The stages a citizen sees a case move through. Re-exported so the pages that
+ * already import it from here keep working; the order itself now comes from
+ * /status-catalogue, with the seeded list as the offline fallback.
+ */
+export { PIPELINE, usePipeline } from "../statusCatalogue";
 
 /** Nine backend statuses collapse into the three the citizen UI paints. */
 export function bucketOf(status: CaseStatus): StatusBucket {
@@ -51,9 +56,9 @@ export function bucketOf(status: CaseStatus): StatusBucket {
 /** How far along the pipeline the case is, as a 0–100 percentage. */
 export function progressOf(status: CaseStatus): number {
   if (bucketOf(status) === "rejected") return 100;
-  const stage = PIPELINE.indexOf(status);
+  const stage = pipelineOrder.indexOf(status);
   if (stage < 0) return 8; // draft — opened, not yet submitted
-  return Math.round(((stage + 1) / PIPELINE.length) * 100);
+  return Math.round(((stage + 1) / pipelineOrder.length) * 100);
 }
 
 /** Payment state as a word rather than a wire value. */

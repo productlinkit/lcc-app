@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   HistoryDetailPage,
-  PIPELINE,
   bucketOf,
   formatDate,
   paymentChipStyle,
@@ -22,6 +21,7 @@ import {
   progressOf,
   type StatusBucket,
 } from "./HistoryDetailPage";
+import { usePipeline } from "../statusCatalogue";
 import { useT, useLang } from "../i18n";
 import { useDebounced, useQuery } from "../api/hooks";
 import { applications } from "../api/endpoints";
@@ -65,6 +65,9 @@ export function HistoryPage() {
   const tc = useT("common");
   const { lang } = useLang();
   const { isAuthenticated } = useSession();
+  // The step count on each row follows the backend's lifecycle, not a copy of
+  // it; this also re-renders the list once the catalogue lands.
+  const { pipeline } = usePipeline();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
@@ -279,7 +282,7 @@ export function HistoryPage() {
               const bucket = bucketOf(item.status);
               const config = STATUS_CONFIG[bucket];
               const StatusIcon = config.icon;
-              const stage = PIPELINE.indexOf(item.status);
+              const stage = pipeline.indexOf(item.status);
               const progressPct = progressOf(item.status);
 
               return (
@@ -329,7 +332,7 @@ export function HistoryPage() {
                           <span>
                             {t("stepProgress", {
                               current: Math.max(1, stage + 1),
-                              total: PIPELINE.length,
+                              total: pipeline.length,
                               label: text(item.status_label, lang),
                             })}
                           </span>
