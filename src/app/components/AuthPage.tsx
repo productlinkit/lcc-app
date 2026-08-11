@@ -958,6 +958,10 @@ export function AuthPage({ onSuccess, onBack }: AuthPageProps) {
                 autoComplete="off"
                 aria-label={t("securityCheckLabel")}
                 placeholder={t("answerPlaceholder")}
+                // The two-digit cap was only enforced in the change handler;
+                // stating it on the element matches the OTP boxes and lets the
+                // field advertise its own length.
+                maxLength={2}
                 value={mathInput}
                 onChange={(e) => {
                   setMathInput(e.target.value.replace(/\D/g, "").slice(0, 2));

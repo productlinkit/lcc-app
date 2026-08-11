@@ -80,6 +80,22 @@ async function run() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
 
+  /*
+   * The portal opens on a boot splash and then, on a first visit only, three
+   * onboarding slides — the app itself does not mount behind them, so a fresh
+   * browser profile would sit on "Welcome" and make every screen below look
+   * like a wiring failure. Marking onboarding as seen puts this run in the
+   * position of a returning citizen, which is what the walk is about. The
+   * first-run sequence is covered separately in `onboarding gate` below.
+   */
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem("lcc_onboarding_seen", "1");
+    } catch {
+      /* storage blocked — the splash will show, which the gate check reports */
+    }
+  });
+
   /* ── Portal ─────────────────────────────────────────────────────────── */
   console.log("\n=== CITIZEN PORTAL ===");
   {
@@ -92,6 +108,29 @@ async function run() {
 
     await page.goto(PORTAL, { waitUntil: "networkidle" });
     check("portal loads", await seenText(page, "Lao", 6000) || (await page.title()) !== "");
+
+    // A genuinely first-time visitor must meet the onboarding slides, and must
+    // be able to get past them — the app is unreachable until they do.
+    {
+      const fresh = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+      const firstRun = await fresh.newPage();
+      await firstRun.goto(PORTAL, { waitUntil: "networkidle" });
+      await firstRun.waitForTimeout(3000);
+      const onboarding = await firstRun
+        .getByRole("button", { name: /skip|ຂ້າມ/i })
+        .first()
+        .count();
+      check("first visit shows the onboarding gate", onboarding > 0);
+      if (onboarding > 0) {
+        await firstRun.getByRole("button", { name: /skip|ຂ້າມ/i }).first().click();
+        await firstRun.waitForTimeout(2000);
+        check(
+          "onboarding can be skipped into the app",
+          await firstRun.evaluate(() => localStorage.getItem("lcc_onboarding_seen") === "1"),
+        );
+      }
+      await fresh.close();
+    }
 
     // The service catalogue is public — it should populate from /services.
     await page.goto(`${PORTAL}/#/service`, { waitUntil: "networkidle" });
