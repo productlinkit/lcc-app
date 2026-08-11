@@ -432,8 +432,11 @@ export function LocationFields({
     return districts.find((d) => d.name.en === district || d.name.lo === district)?.id ?? "";
   }, [byId, district, districts]);
 
+  // The select filters as you type over the rows it holds, so it needs the whole
+  // district — one page of 200 would hide every village past that and answer
+  // "no match" for one that exists.
   const villagesQuery = useQuery(
-    async (signal) => (await locations.villages(districtId, signal)).data,
+    (signal) => locations.villagesInDistrict(districtId, signal),
     [districtId],
     { enabled: Boolean(districtId) },
   );

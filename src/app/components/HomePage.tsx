@@ -179,6 +179,11 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
   const summary = useQuery((signal) => me.homeSummary(signal), [isAuthenticated], {
     enabled: Boolean(isAuthenticated),
   });
+  // The hero prints the citizen's own LaoID card, so it needs the issued
+  // record — the home summary carries the name but not the UIN or the photo.
+  const digitalId = useQuery((signal) => me.digitalID(signal), [isAuthenticated], {
+    enabled: Boolean(isAuthenticated),
+  });
   const servicesQuery = useQuery((signal) => catalog.services({ phase1: true }, signal), []);
   const newsQuery = useQuery(
     (signal) => content.news({ per_page: 3, featured: true }, signal),
@@ -285,6 +290,12 @@ export function HomePage({ onTabChange, isAuthenticated }: HomePageProps) {
         greeting={t("greeting")}
         name={isAuthenticated ? summary.data?.name ?? "" : ""}
         authenticated={isAuthenticated}
+        uin={digitalId.data?.uin}
+        photoUrl={digitalId.data?.photo_url}
+        verifyPayload={
+          digitalId.data &&
+          (digitalId.data.qr_payload || digitalId.data.verify_url || digitalId.data.verify_code)
+        }
         onSignIn={() => onTabChange("account")}
       >
         {/* One tap-anywhere field. The separate "Search" button and the row of

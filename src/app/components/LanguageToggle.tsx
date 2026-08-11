@@ -1,4 +1,6 @@
 import { useLang, useT } from "../i18n";
+import { me } from "../api/endpoints";
+import { useSession } from "../api/session";
 
 /*
  * The EN / ລາວ switch used on every branded surface — the app header and the
@@ -54,10 +56,24 @@ function LaoFlag() {
 export function LanguageToggle() {
   const { lang, toggle } = useLang();
   const t = useT("layout");
+  const { isAuthenticated } = useSession();
+
+  /*
+   * The switch is local first — the UI must never wait on the network to change
+   * language. For a signed-in citizen it is also recorded on their account, so
+   * the choice follows them to another device and the API sends notification
+   * mail in the language they actually read. A failed write is dropped: the app
+   * is already in the right language, and the Account screen can set it again.
+   */
+  function switchLanguage() {
+    const next = lang === "en" ? "lo" : "en";
+    toggle();
+    if (isAuthenticated) void me.updateProfile({ preferred_lang: next }).catch(() => undefined);
+  }
 
   return (
     <button
-      onClick={toggle}
+      onClick={switchLanguage}
       className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 transition-all duration-200"
       title={lang === "en" ? t("switchToLao") : t("switchToEnglish")}
     >

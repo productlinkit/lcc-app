@@ -200,15 +200,116 @@ export const catalog = {
 
 /* ── Locations ─────────────────────────────────────────────────────────── */
 
+/** How many villages one request asks for. The API's own default is 200. */
+const VILLAGE_PAGE = 200;
+
+/** Filters the three location endpoints share. */
+interface LocationQuery {
+  /** Free-text match on the name, applied by the API rather than the client. */
+  search?: string;
+  /** False also returns retired entries; the API defaults to active only. */
+  active?: boolean;
+}
+
 export const locations = {
-  provinces: (signal?: AbortSignal) => api.get<Province[]>("/locations/provinces", { signal, anonymous: true }),
+  provinces: (signal?: AbortSignal, filter: LocationQuery = {}) =>
+    api.get<Province[]>("/locations/provinces", {
+      query: { search: filter.search, active: filter.active },
+      signal,
+      anonymous: true,
+    }),
 
-  districts: (provinceId: string, signal?: AbortSignal) =>
-    api.get<District[]>(`/locations/provinces/${provinceId}/districts`, { signal, anonymous: true }),
+  districts: (provinceId: string, signal?: AbortSignal, filter: LocationQuery = {}) =>
+    api.get<District[]>(`/locations/provinces/${provinceId}/districts`, {
+      query: { search: filter.search, active: filter.active },
+      signal,
+      anonymous: true,
+    }),
 
-  villages: (districtId: string, signal?: AbortSignal): Promise<Paged<Village>> =>
+  /**
+   * Every district in the country, or in one province.
+   *
+   * The nested form above is the one a cascading select wants; this flat form
+   * exists for a search that is not scoped to a province yet.
+   */
+  allDistricts: (filter: LocationQuery & { provinceId?: string } = {}, signal?: AbortSignal) =>
+    api.get<District[]>("/locations/districts", {
+      query: { province_id: filter.provinceId, search: filter.search, active: filter.active },
+      signal,
+      anonymous: true,
+    }),
+
+  /** One page of villages, with the pagination block the caller may need. */
+  villages: (
+    districtId: string,
+    signal?: AbortSignal,
+    filter: LocationQuery & { page?: number; perPage?: number } = {},
+  ): Promise<Paged<Village>> =>
     api.paged<Village>(`/locations/districts/${districtId}/villages`, {
-      query: { per_page: 200 },
+      query: {
+        page: filter.page,
+        per_page: filter.perPage ?? VILLAGE_PAGE,
+        search: filter.search,
+        active: filter.active,
+      },
+      signal,
+      anonymous: true,
+    }),
+
+  /** The flat village list, filtered by province and/or district. */
+  allVillages: (
+    filter: LocationQuery & { provinceId?: string; districtId?: string; page?: number; perPage?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<Paged<Village>> =>
+    api.paged<Village>("/locations/villages", {
+      query: {
+        province_id: filter.provinceId,
+        district_id: filter.districtId,
+        page: filter.page,
+        per_page: filter.perPage ?? VILLAGE_PAGE,
+        search: filter.search,
+        active: filter.active,
+      },
+      signal,
+      anonymous: true,
+    }),
+
+  /**
+   * Every village in a district, following pagination to the end.
+   *
+   * The picker filters as you type over the whole list, so a district with more
+   * villages than one page would otherwise silently hide the rest — the select
+   * would show "no match" for a village that exists.
+   */
+  async villagesInDistrict(districtId: string, signal?: AbortSignal): Promise<Village[]> {
+    const first = await locations.villages(districtId, signal);
+    const rows = [...first.data];
+    for (let page = 2; page <= first.meta.total_pages; page++) {
+      const next = await locations.villages(districtId, signal, { page });
+      rows.push(...next.data);
+    }
+    return rows;
+  },
+};
+
+/* ── System ────────────────────────────────────────────────────────────── */
+
+/**
+ * Operational endpoints. All public, so a splash screen can tell "the server is
+ * down" from "you are offline" before the citizen fills in a form.
+ */
+export const system = {
+  health: (signal?: AbortSignal) =>
+    api.get<{ status: string; app: string; environment: string; uptime_seconds: number; time: string }>(
+      "/health",
+      { signal, anonymous: true },
+    ),
+
+  ready: (signal?: AbortSignal) =>
+    api.get<{ status: string; checks: Record<string, string> }>("/ready", { signal, anonymous: true }),
+
+  version: (signal?: AbortSignal) =>
+    api.get<{ app: string; environment: string; go_version: string; api_version: string }>("/version", {
       signal,
       anonymous: true,
     }),

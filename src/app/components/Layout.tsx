@@ -11,6 +11,9 @@ import {
   Clock,
   Megaphone,
   LogIn,
+  Loader2,
+  AlertCircle,
+  BellOff,
 } from "lucide-react";
 import logoLcc from "../../imports/logo-lcc.png";
 import { CustomerServiceChat } from "./CustomerServiceChat";
@@ -18,7 +21,10 @@ import { Footer } from "./Footer";
 import { LanguageToggle } from "./LanguageToggle";
 import { glassTile } from "../glass";
 import { tabHref } from "../routes";
-import { useT } from "../i18n";
+import { useT, useLang } from "../i18n";
+import { me } from "../api/endpoints";
+import { useQuery } from "../api/hooks";
+import { text, type Notification } from "../api/types";
 
 interface LayoutProps {
   activeTab: string;
@@ -45,7 +51,49 @@ const MAIN_TABS = new Set([
   "account",
 ]);
 
-/** Header notification bell with a functioning status dropdown (WCAG-labelled). */
+/*
+ * How a notification's category is dressed and where tapping it lands. The API
+ * gives each notice a category string; the icon, tint and destination tab are a
+ * front-end concern, so they are mapped here rather than sent over the wire.
+ * Anything unrecognised falls back to the announcement styling.
+ */
+const NOTIF_STYLE: Record<string, { icon: typeof Bell; color: string; bg: string; tab: string }> = {
+  application: { icon: Clock, color: "#F59E0B", bg: "#FEF3C7", tab: "history" },
+  case: { icon: Clock, color: "#F59E0B", bg: "#FEF3C7", tab: "history" },
+  certificate: { icon: FileCheck2, color: "#16A34A", bg: "#DCFCE7", tab: "account" },
+  document: { icon: FileCheck2, color: "#16A34A", bg: "#DCFCE7", tab: "account" },
+  payment: { icon: CreditCard, color: "#344EAD", bg: "#EEF2FF", tab: "wallet" },
+  wallet: { icon: CreditCard, color: "#344EAD", bg: "#EEF2FF", tab: "wallet" },
+  announcement: { icon: Megaphone, color: "#6366F1", bg: "#E0E7FF", tab: "service" },
+};
+
+const NOTIF_FALLBACK = NOTIF_STYLE.announcement;
+
+/** "3 minutes ago" in the reader's language, from an ISO timestamp. */
+function relativeTime(iso: string | undefined, lang: string, justNow: string): string {
+  if (!iso) return "";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const seconds = Math.round((then - Date.now()) / 1000);
+  if (Math.abs(seconds) < 60) return justNow;
+
+  const locale = lang === "lo" ? "lo-LA" : "en-GB";
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const steps: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    ["year", 31536000],
+    ["month", 2592000],
+    ["week", 604800],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+  ];
+  for (const [unit, size] of steps) {
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  }
+  return justNow;
+}
+
+/** Header notification bell, reading the citizen's live inbox (WCAG-labelled). */
 function NotificationMenu({
   isAuthenticated,
   onTabChange,
@@ -54,18 +102,45 @@ function NotificationMenu({
   onTabChange: (tab: string) => void;
 }) {
   const t = useT("layout");
+  const { lang } = useLang();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  const items = isAuthenticated
-    ? [
-        { icon: FileCheck2, color: "#16A34A", bg: "#DCFCE7", title: t("notifItem1Title"), desc: t("notifItem1Desc"), time: t("notifItem1Time"), unread: true, tab: "account" },
-        { icon: CreditCard, color: "#344EAD", bg: "#EEF2FF", title: t("notifItem2Title"), desc: t("notifItem2Desc"), time: t("notifItem2Time"), unread: true, tab: "wallet" },
-        { icon: Clock, color: "#F59E0B", bg: "#FEF3C7", title: t("notifItem3Title"), desc: t("notifItem3Desc"), time: t("notifItem3Time"), unread: false, tab: "history" },
-        { icon: Megaphone, color: "#6366F1", bg: "#E0E7FF", title: t("notifAnnounceTitle"), desc: t("notifAnnounceDesc"), time: t("notifAnnounceTime"), unread: false, tab: "service" },
-      ]
-    : [];
-  const unreadCount = items.filter((i) => i.unread).length;
+  /*
+   * The badge needs a count on every page, so the cheap unread-count endpoint
+   * runs whenever someone is signed in. The list itself is only worth fetching
+   * once the menu is actually opened.
+   */
+  const counter = useQuery((signal) => me.unreadCount(signal), [isAuthenticated], {
+    enabled: isAuthenticated,
+  });
+  const inbox = useQuery((signal) => me.notifications({ per_page: 8 }, signal), [isAuthenticated, open], {
+    enabled: isAuthenticated && open,
+  });
+
+  const items: Notification[] = inbox.data?.data ?? [];
+  const unreadCount = counter.data?.unread ?? 0;
+
+  /*
+   * Opening a notice marks it read and navigates. The badge is refreshed rather
+   * than decremented locally so it stays true to the server even when the same
+   * notice was already read on another device.
+   */
+  async function openNotification(item: Notification) {
+    setOpen(false);
+    const tab = NOTIF_STYLE[item.category]?.tab ?? NOTIF_FALLBACK.tab;
+    onTabChange(tab);
+    if (!item.read_at) {
+      await me.readNotification(item.id).catch(() => undefined);
+      counter.refetch();
+    }
+  }
+
+  async function markAllRead() {
+    await me.readAllNotifications().catch(() => undefined);
+    counter.refetch();
+    inbox.refetch();
+  }
 
   // Close on outside click and Escape.
   useEffect(() => {
@@ -112,12 +187,21 @@ function NotificationMenu({
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <p className="text-sm font-semibold text-gray-800">{t("notifications")}</p>
             {isAuthenticated && unreadCount > 0 && (
-              <span
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ backgroundColor: "#EEF2FF", color: "#344EAD" }}
-              >
-                {unreadCount}
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={markAllRead}
+                  className="text-[11px] font-semibold"
+                  style={{ color: "#344EAD" }}
+                >
+                  {t("notifMarkAllRead")}
+                </button>
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: "#EEF2FF", color: "#344EAD" }}
+                >
+                  {unreadCount}
+                </span>
+              </div>
             )}
           </div>
 
@@ -138,31 +222,64 @@ function NotificationMenu({
             </div>
           ) : (
             <>
-              <div className="max-h-80 overflow-y-auto divide-y divide-gray-50">
-                {items.map((it, i) => {
-                  const Icon = it.icon;
-                  return (
-                    <button
-                      key={i}
-                      role="menuitem"
-                      onClick={() => { setOpen(false); onTabChange(it.tab); }}
-                      className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: it.bg }}>
-                        <Icon className="w-4.5 h-4.5" style={{ color: it.color, width: 18, height: 18 }} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800 leading-snug">{it.title}</p>
-                        <p className="text-xs text-gray-500 mt-0.5 leading-snug">{it.desc}</p>
-                        <p className="text-[11px] text-gray-400 mt-1">{it.time}</p>
-                      </div>
-                      {it.unread && (
-                        <span className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "#344EAD" }} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              {inbox.loading ? (
+                <div className="flex items-center justify-center py-10">
+                  <Loader2 className="w-5 h-5 animate-spin text-gray-400" aria-hidden />
+                </div>
+              ) : inbox.error ? (
+                <div className="p-5 text-center">
+                  <AlertCircle className="w-6 h-6 mx-auto text-red-400" aria-hidden />
+                  <p className="text-xs text-gray-500 mt-2 leading-relaxed">{inbox.error.message}</p>
+                  <button
+                    onClick={() => inbox.refetch()}
+                    className="mt-3 text-xs font-semibold"
+                    style={{ color: "#344EAD" }}
+                  >
+                    {t("notifViewAll")}
+                  </button>
+                </div>
+              ) : items.length === 0 ? (
+                <div className="p-5 text-center">
+                  <div
+                    className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center mb-3"
+                    style={{ backgroundColor: "#EEF2FF" }}
+                  >
+                    <BellOff className="w-6 h-6" style={{ color: "#344EAD" }} aria-hidden />
+                  </div>
+                  <p className="text-sm font-semibold text-gray-800">{t("notifEmpty")}</p>
+                  <p className="text-xs text-gray-500 mt-1 leading-relaxed">{t("notifEmptyDesc")}</p>
+                </div>
+              ) : (
+                <div className="max-h-80 overflow-y-auto divide-y divide-gray-50">
+                  {items.map((it) => {
+                    const style = NOTIF_STYLE[it.category] ?? NOTIF_FALLBACK;
+                    const Icon = style.icon;
+                    const unread = !it.read_at;
+                    return (
+                      <button
+                        key={it.id}
+                        role="menuitem"
+                        onClick={() => openNotification(it)}
+                        className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: style.bg }}>
+                          <Icon className="w-4.5 h-4.5" style={{ color: style.color, width: 18, height: 18 }} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-800 leading-snug">{text(it.title, lang)}</p>
+                          <p className="text-xs text-gray-500 mt-0.5 leading-snug">{text(it.body, lang)}</p>
+                          <p className="text-[11px] text-gray-400 mt-1">
+                            {relativeTime(it.sent_at, lang, t("notifJustNow"))}
+                          </p>
+                        </div>
+                        {unread && (
+                          <span className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: "#344EAD" }} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <button
                 onClick={() => { setOpen(false); onTabChange("history"); }}
                 className="w-full py-3 text-sm font-semibold border-t border-gray-100 transition-colors hover:bg-gray-50"

@@ -12,6 +12,13 @@ import idCardBg from "../../imports/bg-id.jpg";
 import { DialogShell } from "./DialogShell";
 import { useT, useLang } from "../i18n";
 
+/**
+ * The number printed on the specimen card — the signed-out hero and the
+ * onboarding preview. It is never shown to a signed-in citizen, who sees the
+ * UIN the API issued them instead.
+ */
+const SPECIMEN_UIN = "1-2540-08842-15";
+
 /** Mask a value, keeping only the first and last real character visible.
  *  Separators in `keep` (spaces, dashes) stay so the shape is recognisable.
  *  e.g. "Bounmy Sisavath" → "B••••• •••••••h" */
@@ -34,6 +41,10 @@ interface HeroProps {
   greeting: string;
   name?: string;
   authenticated?: boolean;
+  /** Card details from /me/digital-id; absent while it loads or when signed out. */
+  uin?: string;
+  photoUrl?: string;
+  verifyPayload?: string;
   onSignIn?: () => void;
   children?: React.ReactNode;
 }
@@ -42,6 +53,9 @@ export function Hero({
   greeting,
   name,
   authenticated,
+  uin,
+  photoUrl,
+  verifyPayload,
   onSignIn,
   children,
 }: HeroProps) {
@@ -105,6 +119,9 @@ export function Hero({
           <LaoIdCard
             authenticated={Boolean(authenticated)}
             name={name}
+            uin={uin}
+            photoUrl={photoUrl}
+            verifyPayload={verifyPayload}
             onSignIn={onSignIn}
           />
         </div>
@@ -123,11 +140,20 @@ export function Hero({
 export function LaoIdCard({
   authenticated,
   name,
+  uin: issuedUin,
+  photoUrl,
+  verifyPayload,
   onSignIn,
   interactive = true,
 }: {
   authenticated: boolean;
   name?: string;
+  /** The citizen's real UIN, from /me/digital-id. Absent → the specimen number. */
+  uin?: string;
+  /** The photo printed on the issued card; absent → the stock portrait. */
+  photoUrl?: string;
+  /** What a verifier scans — the card's QR payload, URL or public code. */
+  verifyPayload?: string;
   onSignIn?: () => void;
   /**
    * False renders the card as a picture of itself: the QR still shows but is
@@ -148,7 +174,12 @@ export function LaoIdCard({
     : lang === "lo"
       ? "ບຸນມີ ສີສະຫວັດ"
       : "Bounmy Sisavath";
-  const uin = "1-2540-08842-15";
+  /*
+   * The signed-out card and the onboarding preview are specimens, so they carry
+   * a specimen number. A signed-in citizen sees the UIN the API issued them —
+   * printing the specimen there would put a stranger's number on their own ID.
+   */
+  const uin = issuedUin || SPECIMEN_UIN;
   const initial = displayName.trim().charAt(0).toUpperCase();
 
   return (
@@ -194,7 +225,7 @@ export function LaoIdCard({
         <div className="relative flex-1 min-h-0 flex items-stretch gap-2.5 mt-2">
           {authenticated ? (
             <img
-              src={citizenPhoto}
+              src={photoUrl || citizenPhoto}
               alt={displayName}
               className="h-full w-auto aspect-[3/4] rounded-lg object-cover flex-shrink-0 border border-gray-200"
             />
@@ -297,6 +328,13 @@ export function LaoIdCard({
           <p className="text-gray-500 text-sm mt-1.5 leading-relaxed">
             {t("idVerifyDesc")}
           </p>
+          {/* What a verifier actually reads. Printed as text because the card's
+              payload is a URL or code, not an image the API renders for us. */}
+          {verifyPayload && (
+            <p className="mt-3 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 text-[11px] font-mono break-all">
+              {verifyPayload}
+            </p>
+          )}
         </DialogShell>
       )}
     </div>
