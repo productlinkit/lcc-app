@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SessionProvider, useSession } from "./api/session";
 import { tabFromHash, navigateTo, newsIdFromHash } from "./routes";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./components/HomePage";
@@ -20,6 +21,7 @@ import { LoadingScreen } from "./components/LoadingScreen";
 import { SplashScreens, hasSeenOnboarding } from "./components/SplashScreens";
 
 export type { Lang } from "./i18n";
+
 
 // Tabs that require login. Service & Wallet are browsable without login (Wallet
 // shows an empty state); applying for a service or using a wallet action sends
@@ -69,6 +71,19 @@ function MobileFrame({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  return (
+    <SessionProvider>
+      <Shell />
+    </SessionProvider>
+  );
+}
+
+function Shell() {
+  // The session lives in the API layer, so a reload keeps the citizen signed in
+  // and every request carries their token without the page knowing about it.
+  const session = useSession();
+  const isAuthenticated = session.isAuthenticated;
+
   const [bootPhase, setBootPhase] = useState<BootPhase>("loading");
 
   // The URL hash is the source of truth for navigation; state mirrors it.
@@ -76,7 +91,6 @@ export default function App() {
   // Full hash too, so a param-only change (e.g. #/news/1 → #/news/2, same tab)
   // still re-renders; keyed on the page below to remount the detail view.
   const [hash, setHash] = useState(() => window.location.hash);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [pendingTab, setPendingTab] = useState<string | null>(null);
 
   // hashchange can fire before a re-render publishes new auth state, so read it
@@ -107,7 +121,7 @@ export default function App() {
     applyHash(); // handles a deep link on first load
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, []);
+  }, [session.loading]);
 
   function handleTabChange(tab: string) {
     if (PROTECTED_TABS.has(tab) && !isAuthenticated) {
@@ -118,7 +132,6 @@ export default function App() {
   }
 
   function handleAuthSuccess() {
-    setIsAuthenticated(true);
     authRef.current = true; // let the hashchange below pass the auth gate
     const dest = pendingRef.current ?? "account";
     setPendingTab(null);
@@ -180,7 +193,11 @@ export default function App() {
   // Boot splash → onboarding (first visit only) → the app itself. Every phase
   // renders inside the same phone-width frame.
   let screen: ReactNode;
-  if (bootPhase === "loading") {
+  // The stored token is exchanged for a profile while the splash is on screen.
+  // Holding the splash until that settles means a reload never flashes the
+  // signed-out shell, and the auth gate below never bounces a signed-in citizen
+  // to the login screen — no second spinner needed.
+  if (bootPhase === "loading" || session.loading) {
     screen = (
       <LoadingScreen
         onDone={() => setBootPhase(hasSeenOnboarding() ? "app" : "onboarding")}
